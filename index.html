@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png" type="image/png"><meta name="theme-color" content="#6E1B17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gia phả"><meta name="apple-mobile-web-app-status-bar-style" content="default"></head><body>
 <title>Gia phả dòng họ</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#6E1B17"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gia phả"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
@@ -214,6 +214,11 @@ window.GP_CONFIG={
 };
 (function(){var C=window.GP_CONFIG;C.branchNames=C.branches.map(function(b){return b.id;});
 C.branchShort=C.branches.map(function(b){return b.id.replace(/^Nhánh\s+/,'');}).join(' hoặc ');
+(function(){try{var H=document.head;function has(s){return H.querySelector(s);}
+function L(rel,href,extra){if(has('link[rel="'+rel+'"]'))return;var e=document.createElement('link');e.rel=rel;e.href=href;if(extra)e.type=extra;H.appendChild(e);}
+function M(n,c){if(has('meta[name="'+n+'"]'))return;var e=document.createElement('meta');e.name=n;e.content=c;H.appendChild(e);}
+L('manifest','manifest.json');L('apple-touch-icon','icon-180.png');L('icon','icon-192.png','image/png');
+M('theme-color','#6E1B17');M('apple-mobile-web-app-capable','yes');M('mobile-web-app-capable','yes');M('apple-mobile-web-app-title','Gia phả');M('apple-mobile-web-app-status-bar-style','default');}catch(e){}})();
 try{document.title=C.pageTitle;var h=document.getElementById('title');if(h)h.textContent=C.title;var sb=document.querySelector('.brand .sub');if(sb)sb.textContent=C.subtitle;}catch(e){}})();
 </script>
 <script data-gp="">
