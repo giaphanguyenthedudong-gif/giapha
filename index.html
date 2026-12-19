@@ -631,8 +631,12 @@ function kBlood(a,b){
   Object.keys(A).forEach(function(k){if(!B[k])return;var s=A[k].d+B[k].d;if(!best||s<best.s){best={s:s,k:k,i:A[k].d,j:B[k].d,pa:A[k].path,pb:B[k].path};n=1;}else if(s===best.s&&A[k].d===best.i){n++;}});
   if(best)best.n=n;return best;}
 function kKey(p){var m=String(p.birth||'').match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/);return m?(+m[1])*10000+(+(m[2]||0))*100+(+(m[3]||0)):0;}
-function kOlder(x,y){var a=kKey(x),b=kKey(y);if(a&&b&&a!==b)return a<b;
-  var sp=(x.father&&x.father===y.father)||(x.mother&&x.mother===y.mother);if(sp&&x.order&&y.order&&+x.order!==+y.order)return +x.order<+y.order;return null;}
+function kOlder(x,y){
+  var sp=(x.father&&x.father===y.father)||(x.mother&&x.mother===y.mother);
+  if(sp&&x.order&&y.order&&+x.order!==+y.order)return +x.order<+y.order;
+  var a=kKey(x),b=kKey(y);if(a&&b&&a!==b)return a<b;return null;}
+/* vai vế: so thứ bậc hai nhánh con của tổ chung, không so tuổi */
+function kBranchOlder(r,idA,idB){var ca=P()[r.pa[r.i-1]],cb=P()[r.pb[r.j-1]];if(!ca||!cb)return null;return kOlder(cb,ca);}
 function kBloodTerm(A,B,r){
   var i=r.i,j=r.j,G=B.gender==='M',t='',note='',m,X,side;
   if(i===0){var ch=P()[r.pb[j-1]];
@@ -653,11 +657,11 @@ function kBloodTerm(A,B,r){
     t=o===true?(G?'anh':'chị'):o===false?(G?'em trai':'em gái'):(G?'anh hoặc em trai':'chị hoặc em gái');
     if(r.n<2){var lp=P()[r.k];t+=' (cùng '+(lp.gender==='M'?'cha khác mẹ':'mẹ khác cha')+')';}
     return {t:t};}
-  if(i===j){var o2=kOlder(B,A);
+  if(i===j){var o2=kBranchOlder(r);
     t=o2===true?(G?'anh họ':'chị họ'):o2===false?'em họ':'anh/chị/em họ';
-    note=i===2?'con của bác, chú, cô, cậu hoặc dì':'cùng tổ đời trên '+i+' đời';
+    note=(i===2?'con của bác, chú, cô, cậu hoặc dì':'cùng tổ đời trên '+i+' đời')+'. Gọi theo vai vế (thứ bậc nhánh), không theo tuổi';
     return {t:t,note:note};}
-  if(i>j){m=i-j;X=P()[r.pa[m]];var ho=j>=2?' họ':'',o3=kOlder(B,X),base;
+  if(i>j){m=i-j;X=P()[r.pa[m]];var ho=j>=2?' họ':'',o3=j===1?kOlder(B,X):kBranchOlder(r),base;
     if(G)base=X.gender==='M'?(o3===true?'bác':o3===false?'chú':'bác hoặc chú'):'cậu';
     else base=X.gender==='M'?'cô':'dì';
     if(m===1)t=base+ho;
@@ -702,7 +706,7 @@ function openKin(id){
     var b=$('kinSel').value,out=$('kinOut');if(!b){out.innerHTML='';return;}
     var x=kinCall(id,b),y=kinCall(b,id);
     if(!x||!y){out.innerHTML='<p class="note">Chưa xác định được quan hệ. Hai người này chưa nối với nhau trong cây, hoặc còn thiếu cha mẹ, vợ chồng.</p>';return;}
-    out.innerHTML='<div><b>'+esc(P()[id].name)+'</b> gọi <b>'+esc(P()[b].name)+'</b> là: <span style="color:var(--accent);font-weight:700">'+esc(x.t)+'</span>'+(x.note?'<div class="note" style="margin:0">'+esc(x.note)+'</div>':'')+'</div><div style="margin-top:8px"><b>'+esc(P()[b].name)+'</b> gọi <b>'+esc(P()[id].name)+'</b> là: <span style="color:var(--accent);font-weight:700">'+esc(y.t)+'</span>'+(y.note?'<div class="note" style="margin:0">'+esc(y.note)+'</div>':'')+'</div><p class="note" style="margin-top:10px">Cách gọi theo thứ bậc phổ thông. Nếu thiếu ngày sinh thì chưa phân biệt được anh/em, bác/chú.</p>';}
+    out.innerHTML='<div><b>'+esc(P()[id].name)+'</b> gọi <b>'+esc(P()[b].name)+'</b> là: <span style="color:var(--accent);font-weight:700">'+esc(x.t)+'</span>'+(x.note?'<div class="note" style="margin:0">'+esc(x.note)+'</div>':'')+'</div><div style="margin-top:8px"><b>'+esc(P()[b].name)+'</b> gọi <b>'+esc(P()[id].name)+'</b> là: <span style="color:var(--accent);font-weight:700">'+esc(y.t)+'</span>'+(y.note?'<div class="note" style="margin:0">'+esc(y.note)+'</div>':'')+'</div><p class="note" style="margin-top:10px">Gọi theo vai vế (thứ bậc trong gia đình), không theo tuổi. Anh chị em ruột tính theo "thứ tự con thứ mấy". Nếu chưa ghi thứ tự và ngày sinh thì chưa phân biệt được anh/em, bác/chú.</p>';}
   $('kinSel').onchange=show;$('kinClose').onclick=closeForm;
   $('ov').addEventListener('mousedown',function(e){if(e.target.id==='ov')closeForm();});show();}
 function pl(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();}
