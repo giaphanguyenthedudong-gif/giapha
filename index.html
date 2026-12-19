@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-theme="light" data-viewer-font="system" style="color-scheme: light;"><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -36,7 +36,8 @@ header.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding-
 header.top h1{font-family:var(--f-name);font-size:clamp(15px,2.3vw,19px);line-height:1.3;margin:0;font-weight:700;letter-spacing:.01em;color:var(--band-ink)}
 header.top .role{color:var(--band-ink)}
 header.top .btn.primary{background:var(--gold);border-color:var(--gold);color:#3A0E0B}
-header.top .btn:disabled{opacity:.6}
+header.top .btn{color:#2B211A;font-weight:600}header.top .btn.primary{color:#3A0E0B}header.top .btn:disabled{opacity:.7;color:#5A4A38}
+.banner button{margin:3px 6px 3px 0!important;vertical-align:middle}.banner #gpSync{display:inline-block;margin-right:6px}
 .brand{display:flex;align-items:center;gap:12px}
 .brand .sub{color:#FFF4D6;font-size:14px;font-weight:500;margin-top:2px}
 .brand svg{flex:none}
@@ -1952,6 +1953,7 @@ function openAccounts(){
       if(v.role==='admin'&&auth.currentUser&&v._id!==auth.currentUser.uid){var pr=btn(delId==='a'+v._id?'Bấm lại để thu hồi':'Thu hồi quyền Trưởng tộc',false);pr.style.color='#7A1F1A';pr.onclick=function(){if(delId==='a'+v._id){delId=null;setRole(v._id,v.personId?'member':'viewer');note('Đã thu hồi quyền Trưởng tộc của '+(v.name||v.username)+'.');}else{delId='a'+v._id;draw(rows);}};row.appendChild(pr);}
       if(v.role!=='admin'){var rs=btn(delId==='r'+v._id?'Bấm lại để cấp lại':'Quên mật khẩu/PIN: cấp lại',false);rs.onclick=function(){if(delId==='r'+v._id){delId=null;rs.disabled=true;rs.textContent='Đang cấp lại...';reissueAccount(v,function(un,temp,pin){load();showReissued(un,temp,pin);});}else{delId='r'+v._id;draw(rows);}};row.appendChild(rs);}
       if(v.role!=='admin'){var d2=btn(delId===v._id?'Bấm lại để xóa':'Xóa tài khoản',false);d2.style.color='#7A1F1A';d2.onclick=function(){if(delId===v._id)removeAcc(v);else{delId=v._id;draw(rows);}};row.appendChild(d2);}
+      [].forEach.call(row.querySelectorAll('button'),function(bb){bb.style.padding='5px 9px';bb.style.fontSize='12.5px';bb.style.margin='0';});
       body.appendChild(row);
     });
     if(!rows.length)body.textContent='Chưa có tài khoản nào.';
