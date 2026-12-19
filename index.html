@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html data-theme="light" data-viewer-font="system" style="color-scheme: light;"><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1669,6 +1669,19 @@ function doImport(txt,msg){
   msg.textContent='Đang nhập '+ops.length+' mục...';
   commitOps(ops).then(function(){msg.textContent='Đã nhập xong'+(skipped?' (bỏ qua '+skipped+' mục quá nặng)':'')+'. Đang tải lại...';setTimeout(function(){location.reload();},1200);}).catch(function(er){msg.textContent=msgOf(er);});
 }
+function openBackup(){
+  var data={app:GPC.slug,time:new Date().toISOString(),main:MEM[K1]||null,extra:MEM[K2]||null},txt=JSON.stringify(data);
+  var o=overlay(100008),c=card(o,640),np=0;try{np=Object.keys(JSON.parse(data.main||'{}').people||{}).length;}catch(e){}
+  c.appendChild(el('div','font-weight:700;font-size:16px;margin-bottom:6px','Sao lưu dữ liệu gia phả'));
+  c.appendChild(el('div','margin-bottom:8px;line-height:1.4','Bấm "Sao chép" rồi dán vào một ghi chú riêng tư (ví dụ Ghi chú trên iPhone hoặc Mac), hoặc bấm "Tải về file" để lưu thành file. Bản này gồm '+np+' người, lịch sử, giới thiệu và sự kiện. Không có mật khẩu hay tài khoản. Chứa họ tên và ngày sinh của cả họ, chỉ lưu nơi riêng tư. Khi cần, dùng nút "Nhập bản sao lưu cũ" để khôi phục.'));
+  var ta=el('textarea','width:100%;height:140px;box-sizing:border-box;font:11px monospace');ta.readOnly=true;ta.value=txt;c.appendChild(ta);
+  var msg=el('div','margin:6px 0;color:#1E6B3A;min-height:20px');msg.textContent='Kích thước: '+Math.round(txt.length/1024)+' KB';c.appendChild(msg);
+  var b1=btn('Sao chép',true),b3=btn('Tải về file',false),b2=btn('Đóng',false);
+  b1.onclick=function(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}msg.textContent=ok?'Đã sao chép. Bạn dán vào ghi chú riêng tư.':'Chưa tự sao chép được. Bạn bấm vào ô chữ, chọn hết rồi sao chép bằng tay.';};
+  b3.onclick=function(){try{var bl=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='Sao-luu-'+GPC.slug+'-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);},500);msg.textContent='Đã tạo file tải về.';}catch(e){msg.textContent='Chưa tải được file. Bạn dùng nút Sao chép.';}};
+  b2.onclick=function(){if(o.parentNode)o.parentNode.removeChild(o);};
+  c.appendChild(b1);c.appendChild(b3);c.appendChild(b2);
+}
 function openImport(){
   var o=overlay(100002),c=card(o,640);
   c.appendChild(el('div','font-weight:700;font-size:16px;margin-bottom:6px','Nhập bản sao lưu cũ'));
@@ -1989,6 +2002,7 @@ function assemble(x){
     if(ADMIN){var ib=btn('Nhập bản sao lưu cũ',false);ib.style.padding='2px 8px';ib.style.fontSize='12px';ib.onclick=openImport;bn.appendChild(ib);
       pendingBtn=btn('Tài khoản',false);pendingBtn.style.padding='2px 8px';pendingBtn.style.fontSize='12px';pendingBtn.onclick=openAccounts;bn.appendChild(pendingBtn);
       confirmBtn=btn('Chờ xác nhận',false);confirmBtn.style.padding='2px 8px';confirmBtn.style.fontSize='12px';confirmBtn.onclick=openConfirm;bn.appendChild(confirmBtn);refreshConfirm();
+      var bkb=btn('Sao lưu dữ liệu',false);bkb.style.padding='2px 8px';bkb.style.fontSize='12px';bkb.onclick=openBackup;bn.appendChild(bkb);
       pubBtn=btn('Chế độ khách: Đang tắt',false);pubBtn.style.padding='2px 8px';pubBtn.style.fontSize='12px';pubBtn.onclick=openGuestSwitch;bn.appendChild(pubBtn);
       db.collection('meta').doc('public').get().then(function(d){PUBON=!!(d.exists&&(d.data()||{}).enabled===true);setPubLabel();if(PUBON)syncPublic();}).catch(function(){});
       refreshPending();syncRegistry();queue('main');
