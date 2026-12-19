@@ -478,7 +478,7 @@ function renderPanel(){
     '<dt>Con</dt><dd>'+(kids.length?kids.map(function(k){return linkTo(k);}).join('<br>'):'—')+'</dd>'+
     '<dt>Tiểu sử</dt><dd style="white-space:pre-wrap">'+(p.note?esc(p.note):'—')+'</dd></dl>'+
     '<div class="acts"><button class="btn primary" data-act="edit" '+(ed?'':'disabled')+'>Sửa hồ sơ</button><button class="btn" data-act="addkid" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm con</button><button class="btn" data-act="addsp" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm '+(p.gender==='M'?'vợ':'chồng')+'</button>'+
-    '<button class="btn danger" data-act="del" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.pending===true&&p.addedBy===window.__GP_ME&&!(p.spouses||[]).length))&&!kids.length?'':'disabled')+'>'+(S.confirm==='del:'+p.id?'Bấm lại để xóa':'Xóa')+'</button><button class="btn" data-act="kin">Xưng hô</button><button class="btn" data-act="printp">In hồ sơ</button></div>'+
+    '<button class="btn danger" data-act="del" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.pending===true&&p.addedBy===window.__GP_ME&&!(p.spouses||[]).length))&&!kids.length?'':'disabled')+'>'+(S.confirm==='del:'+p.id?'Bấm lại để xóa':'Xóa')+'</button><button class="btn" data-act="kin">Xưng hô</button><button class="btn" data-act="printp" '+(canPrintProfile(p.id)?'':'disabled title="Bạn không có quyền in hồ sơ này"')+'>In hồ sơ</button></div>'+
     (ed?(r.id==='m'?'<p class="note">Bạn sửa được tên, ngày sinh, ngày mất, tiểu sử và ảnh. Quan hệ gia đình (cha mẹ, vợ chồng, thứ tự) do trưởng tộc chỉnh.'+(p.id===window.__GP_ME?' Bạn bấm "+ Thêm vợ/chồng" hoặc "+ Thêm con" để thêm người nhà của mình, trưởng tộc sẽ xác nhận sau.':'')+'</p>':kids.length?'<p class="note">Chỉ xóa được người chưa có con trong cây.</p>':'<p class="note">Mọi thay đổi được ghi vào Lịch sử và hoàn tác được.</p>'):
       '<p class="note warn">'+(r.id==='c'&&!p.locked?'Bạn chỉ sửa được người thuộc nhánh "'+esc(window.__GP_CHI||'')+'".':r.id==='m'&&!p.locked?'Bạn chỉ sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà.':p.locked&&r.id!=='v'?'Hồ sơ này đã được quản trị khóa chỉnh sửa. Cần quản trị mở khóa thì mới sửa được.':'Vai trò “'+esc(r.label)+'” chỉ được xem, không được sửa.')+'</p>');
 }
@@ -867,6 +867,7 @@ function bookThumbs(cb){
     im.onerror=function(){if(--left<=0)fin();};im.src=pp[k].photo;});
 }
 function printBook(){
+  if(role().id!=='admin'){toast('Chỉ trưởng tộc mới xuất được sách gia phả');return;}
   if(!window.__bkTh){toast('Đang chuẩn bị sách, bạn chờ vài giây…');bookThumbs(function(t){window.__bkTh=t;try{printBook();}finally{window.__bkTh=null;}});return;}
   var pp=P(),ids=Object.keys(pp).filter(function(k){return pp[k].pending!==true;}),memo={},rid=role().id,scopeName='';
   if(rid!=='admin'&&rid!=='c'){
@@ -962,7 +963,19 @@ function openCrop(file,cb){
   };im.src=fr.result;};
   fr.readAsDataURL(file);
 }
+function canPrintProfile(id){
+  if(window.__GP_GUEST)return false;var pp=P(),p=pp[id];if(!p)return false;var r=role().id;
+  if(r==='admin')return true;
+  if(r==='c'){var my=window.__GP_CHI;if(p.chi===my)return true;return (p.spouses||[]).some(function(x){return pp[x]&&pp[x].chi===my;});}
+  var me=window.__GP_ME,m=me&&pp[me];if(!m)return false;
+  if(id===me)return true;
+  if((m.spouses||[]).indexOf(id)>=0)return true;
+  if(id===m.father||id===m.mother)return true;
+  if(p.father===me||p.mother===me)return true;
+  return false;
+}
 function printProfile(id){
+  if(!canPrintProfile(id)){toast('Bạn chỉ in được hồ sơ của mình, vợ/chồng, con và cha mẹ');return;}
   var pp=P(),p=pp[id];if(!p)return;
   var al=isAlive(p),a=ageAt(p.birth,al?'':p.death),g=genOf(id,{},{});
   function nm(x){return pp[x]?esc(pp[x].name):'';}
@@ -1061,6 +1074,7 @@ function updateUndoBtn(){var h=S.history.filter(function(x){return !x.undone&&!x
 function renderRoles(){
   $('role').innerHTML=ROLES.map(function(r){return '<option value="'+r.id+'"'+(r.id===S.role?' selected':'')+'>'+r.label+'</option>';}).join('');
   $('addPerson').disabled=S.role!=='admin'&&S.role!=='c';$('importBtn').disabled=S.role!=='admin';
+  var eb=$('expBook');if(eb)eb.style.display=S.role==='admin'?'':'none';
 }
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-id],[data-go],[data-act],[data-undo],[data-chi],[data-dinh],[data-dstat],#resetDemo,[data-res],[data-zoom],[data-side]');if(!t)return;
