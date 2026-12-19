@@ -1095,7 +1095,14 @@ function setSync(state,m){var s=$('gpSync');if(!s)return;
   else if(state==='ok'){s.style.color='#1F6B4F';s.textContent='☁ Đã lưu lên máy chủ';}
   else{s.style.color='#B3261E';s.textContent='⚠ '+(m||'Lỗi lưu');}}
 
-function commitOps(ops){var i=0;function next(){if(i>=ops.length)return Promise.resolve();var b=db.batch(),n=0,o;while(i<ops.length&&n<400){o=ops[i++];if(o.del)b.delete(o.ref);else b.set(o.ref,o.data);n++;}return b.commit().then(next);}return next();}
+function commitOps(ops){
+  if(!ADMIN){
+    var seq=ops.slice().sort(function(a,b){return (b.create?1:0)-(a.create?1:0);}),k=0;
+    var nx=function(){if(k>=seq.length)return Promise.resolve();var o=seq[k++],b=db.batch();if(o.del)b.delete(o.ref);else b.set(o.ref,o.data);
+      return b.commit().then(nx,function(er){try{er.gpWhere=String(o.ref.path||(o.ref.parent&&o.ref.parent.id?o.ref.parent.id+'/'+o.ref.id:o.ref.id));}catch(e){}throw er;});};
+    return nx();
+  }
+  var i=0;function next(){if(i>=ops.length)return Promise.resolve();var b=db.batch(),n=0,o;while(i<ops.length&&n<400){o=ops[i++];if(o.del)b.delete(o.ref);else b.set(o.ref,o.data);n++;}return b.commit().then(next);}return next();}
 function plainCopy(v){return JSON.parse(JSON.stringify(v));}
 
 function computeEditors(people){
@@ -1124,7 +1131,7 @@ function pushMain(){
     if(!ADMIN&&synced.people[id]===undefined&&people[id].pending===true&&people[id].addedBy===ME){EDS[id]=[ME];window.__GP_ED[id]=1;MYADD[id]=1;}
     if(!ADMIN&&!(window.__GP_ED&&window.__GP_ED[id]))return;
     var doc=docOf(id,people[id]),j=canon(doc);
-    if(synced.people[id]!==j){if(j.length>900000){big++;return;}ops.push({ref:db.collection('people').doc(id),data:doc});ns.people[id]=j;}});
+    if(synced.people[id]!==j){if(j.length>900000){big++;return;}ops.push({ref:db.collection('people').doc(id),data:doc,create:synced.people[id]===undefined});ns.people[id]=j;}});
   gone.forEach(function(id){ops.push({del:1,ref:db.collection('people').doc(id)});ns.people[id]=null;});
   hist.forEach(function(h){if(!h||!h.id)return;if(!ADMIN&&synced.hist[h.id]!==undefined)return;var j=canon(h);if(synced.hist[h.id]!==j){if(j.length>900000)return;ops.push({ref:db.collection('history').doc(h.id),data:plainCopy(h)});ns.hist[h.id]=j;}});
   if(big)note('Có hồ sơ quá nặng (ảnh lớn), chưa lưu được. Bạn đổi ảnh nhỏ hơn.');
@@ -1149,7 +1156,7 @@ function pushExtra(){
 function run(which){
   if(running){again[which]=1;return;}
   running=true;
-  (which==='main'?pushMain():pushExtra()).then(function(){setSync('ok');}).catch(function(er){setSync('err',msgOf(er));}).then(function(){running=false;Object.keys(again).forEach(function(k){if(again[k]){again[k]=0;queue(k);}});});
+  (which==='main'?pushMain():pushExtra()).then(function(){setSync('ok');}).catch(function(er){setSync('err',msgOf(er)+(er&&er.gpWhere?' ['+er.gpWhere+']':''));}).then(function(){running=false;Object.keys(again).forEach(function(k){if(again[k]){again[k]=0;queue(k);}});});
 }
 function queue(which){if(!(ADMIN||(ROLE==='member'&&which==='main')))return;setSync('wait');clearTimeout(timers[which]);timers[which]=setTimeout(function(){run(which);},600);}
 
