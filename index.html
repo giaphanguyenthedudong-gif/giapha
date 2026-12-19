@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html data-theme="light" data-viewer-font="system" style="color-scheme: light;"><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1076,7 +1076,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('modal
 $('role').onchange=function(){S.role=this.value;S.confirm=null;renderRoles();refresh();};
 $('addPerson').onclick=function(){openForm('add',null,{});};
 $('importBtn').onclick=function(){openImport();};
-$('checkBtn').onclick=openCheck;$('expPng').onclick=exportPng;$('expPdf').onclick=printTree;$('expBook').onclick=printBook;
+$('checkBtn').onclick=openCheck;$('expPng').onclick=function(){if(window.__GP_GUEST)return;exportPng();};$('expPdf').onclick=function(){if(window.__GP_GUEST)return;printTree();};$('expBook').onclick=printBook;
 $('undoLast').onclick=function(){var h=S.history.filter(function(x){return !x.undone&&!x.isUndo;})[0];if(h&&canUndo(h))doUndo(h);};
 $('tD').onclick=function(){S.tab='D';renderPanel();};
 $('tH').onclick=function(){S.tab='H';S.confirm=null;renderPanel();openPanelMobile();};
@@ -1710,7 +1710,7 @@ function enterGuest(er0){
     if(snap.empty){throw {code:'gp/guestempty'};}
     window.__GP_GUEST=true;booted=true;
     document.body.classList.add('gp-guest');
-    var st=el('style',null,'.gp-guest .role,.gp-guest #undoLast,.gp-guest #importBtn,.gp-guest #checkBtn,.gp-guest #addPerson,.gp-guest #expBook,.gp-guest .tabs{display:none!important}');document.head.appendChild(st);
+    var st=el('style',null,'.gp-guest .role,.gp-guest #undoLast,.gp-guest #importBtn,.gp-guest #checkBtn,.gp-guest #addPerson,.gp-guest #expBook,.gp-guest #expPng,.gp-guest #expPdf,.gp-guest .tabs{display:none!important}@media print{.gp-guest .app,.gp-guest #pages,.gp-guest #gpPrint{display:none!important}}');document.head.appendChild(st);
     return assemble({prof:{role:'viewer',name:'Khách',username:'khach'},people:snap,hist:[],meta:{exists:false},events:[],reg:null,guest:true});
   }).catch(function(er){window.__GP_GUEST=false;booted=false;var m=String((er&&er.code)||'');
     showLogin(m==='gp/noguest'?'Trưởng tộc chưa mở chế độ khách. Bạn vui lòng đăng nhập hoặc liên hệ trưởng tộc.':m==='gp/guestempty'?'Bản dành cho khách chưa có dữ liệu. Bạn vui lòng liên hệ trưởng tộc.':msgOf(er));});
