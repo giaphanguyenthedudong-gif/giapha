@@ -1768,7 +1768,8 @@ function openAccounts(){
       var row=el('div','display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid #E5D6AC'),info=el('div','flex:1 1 240px;font-size:13px'),per=people[v.personId];
       var l1=el('div','font-weight:600');l1.textContent=(v.name||v.username||v._id)+'  ('+(v.username||'')+')';
       var l2=el('div','color:#6B5530');l2.textContent='Trong cây: '+(per?per.name:(v.role==='admin'?'(quản trị)':v.role==='chi'?'(trưởng chi)':'không rõ'))+' · '+roleVN(v.role,v);
-      info.appendChild(l1);info.appendChild(l2);row.appendChild(info);
+      var l3=el('div','color:#6B5530;font-size:12px;margin-top:2px');l3.textContent=v.email?'Email: '+v.email:'Email: chưa gắn';
+      info.appendChild(l1);info.appendChild(l2);info.appendChild(l3);row.appendChild(info);
       if(v.role==='chi'){var cs=document.createElement('select');cs.setAttribute('aria-label','Đổi nhánh');cs.style.cssText='padding:6px;border:1px solid #D9C28A;border-radius:6px;font-size:13px;background:#fff;color:#2B211A';
         ['Nhánh Phương','Nhánh Thức'].concat(['Gốc','Con gái và con cháu ngoại'].filter(function(x){return x===v.chi;})).forEach(function(x){var op=document.createElement('option');op.value=x;op.textContent=x;if(x===v.chi)op.selected=true;cs.appendChild(op);});
         cs.onchange=function(){db.collection('users').doc(v._id).update({chi:cs.value}).then(function(){note('Đã đổi nhánh của '+(v.name||v.username)+' thành '+cs.value+'. Người đó đăng xuất rồi đăng nhập lại để áp dụng.');load();}).catch(function(er){note(msgOf(er));});};
@@ -1821,6 +1822,7 @@ function boot(u){
   db.collection('users').doc(u.uid).get().then(function(d){
     if(!d.exists){var er={code:'gp/noprofile'};throw er;}
     var prof=d.data()||{};
+    try{var ce=String(u.email||'').toLowerCase();if(ce&&ce.slice(-DOMAIN.length)!==DOMAIN&&prof.email!==ce){db.collection('users').doc(u.uid).update({email:ce}).catch(function(){});prof.email=ce;}}catch(e){}
     var reads=[db.collection('people').get(),db.collection('history').get(),db.collection('meta').doc('home').get(),db.collection('events').get()];
     if(prof.role==='admin')reads.push(db.collection('registry').get());
     return Promise.all(reads).then(function(r){return {prof:prof,people:r[0],hist:r[1],meta:r[2],events:r[3],reg:r[4]||null};});
