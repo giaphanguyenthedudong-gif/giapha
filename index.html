@@ -1150,6 +1150,16 @@ var css='.hp{min-height:100%;background:var(--bg);color:var(--ink);font-family:v
 '.hp-tile b{font-family:var(--f-name);font-size:18px}'+
 '.hp-tile span{font-size:13px;color:var(--muted)}'+
 '.hp-sec{max-width:900px;margin:26px auto 0}'+
+'.hp-news{display:grid;grid-template-columns:1fr 1fr;gap:14px}'+
+'.hp-col{border:1px solid var(--line);border-top:4px solid var(--gold);background:var(--surface);border-radius:10px;padding:12px 14px;min-width:0}'+
+'.hp-col.m{border-top-color:var(--c1)}'+
+'.hp-col h3{font-family:var(--f-name);font-size:16px;margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px}'+
+'.hp-post{border-top:1px dashed var(--line);padding:9px 0}'+
+'.hp-post .pt{font-weight:700;font-size:15px;overflow-wrap:anywhere}'+
+'.hp-post .px{white-space:pre-wrap;margin-top:3px;font-size:14px;overflow-wrap:anywhere}'+
+'.hp-post .pm{font-size:12px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}'+
+'.hp-post .pm button{border:0;background:none;color:var(--accent);text-decoration:underline;font-size:12px;padding:0}'+
+'.hp-empty{font-size:13px;color:var(--muted);font-style:italic;padding:6px 0}'+
 '.hp-sec h2{font-family:var(--f-name);font-size:19px;margin:0 0 10px}'+
 '.hp-search input{width:100%;font-size:16px;padding:11px 13px}'+
 '.hp-res{margin-top:10px;display:flex;flex-direction:column;gap:6px}'+
@@ -1180,7 +1190,7 @@ var css='.hp{min-height:100%;background:var(--bg);color:var(--ink);font-family:v
 '.hp-gal{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}'+
 '.hp-gal img{width:110px;height:84px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}'+
 '.hp-who2{font-size:12px;color:#E2C67E}'+
-'@media (max-width:700px){.hp-grid{grid-template-columns:1fr}}';
+'@media (max-width:700px){.hp-grid{grid-template-columns:1fr}.hp-news{grid-template-columns:1fr}}';
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
 var app=document.querySelector('.app'),pages=document.createElement('div');pages.id='pages';pages.className='hp';
@@ -1199,6 +1209,25 @@ function nav(act){
 function titleText(){var t=$('title');return t?t.textContent:'Gia phả dòng họ';}
 function subText(){var s=document.querySelector('.brand .sub');return s?s.textContent:'';}
 
+var postsMore={admin:false,member:false},postDelConfirm=null;
+function fmtPostTime(t){var d=new Date(+t||0);if(!t||isNaN(d))return '';function p2(x){return ('0'+x).slice(-2);}return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes());}
+function postsHtml(){
+  var PP=window.__GP_POST;if(!PP)return '';
+  var list=(window.__GP_POSTS||[]).slice().sort(function(a,b){return (+b.createdAt||0)-(+a.createdAt||0);});
+  function col(kind,title,cls){
+    var items=list.filter(function(p){return p.kind===kind;}),show=postsMore[kind]?items:items.slice(0,5),canPost=PP.canPost(kind);
+    var h='<div class="hp-col '+cls+'"><h3><span>'+title+'</span>'+(canPost?'<button type="button" class="btn sm primary" data-a="postNew" data-k="'+kind+'">+ Đăng</button>':'')+'</h3>';
+    if(!items.length)h+='<div class="hp-empty">Chưa có thông báo nào.</div>';
+    show.forEach(function(p){
+      var who=(p.role==='admin'?'Trưởng tộc':p.role==='chi'?'Trưởng chi'+(p.chi?' '+p.chi:''):'Thành viên')+': '+(p.author||'');
+      h+='<div class="hp-post"><div class="pt">'+esc(p.title)+'</div><div class="px">'+esc(p.text)+'</div><div class="pm"><span>'+esc(who)+'</span><span>'+fmtPostTime(p.createdAt)+'</span>'+(PP.canDelete(p)?'<button type="button" data-a="postDel" data-id="'+esc(p.id)+'">'+(postDelConfirm===p.id?'Bấm lại để xóa':'Xóa')+'</button>':'')+'</div></div>';
+    });
+    if(items.length>5)h+='<button type="button" class="btn sm" style="margin-top:8px" data-a="postMore" data-k="'+kind+'">'+(postsMore[kind]?'Thu gọn':'Xem thêm ('+(items.length-5)+')')+'</button>';
+    return h+'</div>';
+  }
+  return '<div class="hp-sec gutter"><h2>Tin tức / Thông báo</h2>'+(window.__GP_POSTERR?'<p class="note">Chưa tải được thông báo. Trưởng tộc cần cập nhật luật máy chủ (xem hướng dẫn).</p>':'')+'<div class="hp-news">'+col('admin','Thông báo từ Trưởng tộc và Trưởng chi','')+col('member','Thông báo từ thành viên','m')+'</div></div>';
+}
+window.__GP_RENDER=function(){try{if(view==='home')render();}catch(e){}};
 function renderHome(){
   var P=GP.P(),n=Object.keys(P).length,gens=0,mm={};Object.keys(P).forEach(function(i){gens=Math.max(gens,GP.genOf(i,mm,{}));});
   var g=gioData(),nx=g.list.filter(function(x){return x.next;})[0];
@@ -1212,6 +1241,7 @@ function renderHome(){
     '<button type="button" class="hp-tile" data-view="gio"><b>Lịch giỗ</b><span>'+(nx?'Sắp tới: '+esc(nx.p.name)+(daysTo(nx.next)===0?' (hôm nay)':' (còn '+daysTo(nx.next)+' ngày)'):'Chưa có ngày giỗ nào được ghi')+'</span></button>'+
     '<button type="button" class="hp-tile" data-view="events"><b>Sự kiện đáng nhớ</b><span>'+X.events.length+' sự kiện</span></button>'+
    '</div>'+
+   postsHtml()+
    '<div class="hp-sec gutter hp-search"><h2>Tìm kiếm</h2><input type="text" id="hpQ" placeholder="Nhập từ khóa: tên, tên khác, tiểu sử, sự kiện…" autocomplete="off" aria-label="Tìm kiếm bằng từ khóa" value="'+esc(searchQ)+'"><div class="hp-res" id="hpRes"></div></div>'+
    '<div style="height:40px"></div>';
   doSearch();
@@ -1307,6 +1337,9 @@ document.addEventListener('click',function(e){
   if(a==='closeOv'){closeOv();return;}
   if(a==='logout'){setRole('v',false);return;}
   if(a==='gioIcs'){exportIcs();return;}
+  if(a==='postNew'){if(window.__GP_POST)window.__GP_POST.openForm(t.dataset.k);return;}
+  if(a==='postMore'){postsMore[t.dataset.k]=!postsMore[t.dataset.k];render();return;}
+  if(a==='postDel'){var pid=t.dataset.id;if(postDelConfirm===pid){postDelConfirm=null;window.__GP_POST.del(pid);}else{postDelConfirm=pid;render();}return;}
   if(a==='introEdit'){editIntro=true;render();return;}
   if(a==='introCancel'){editIntro=false;render();return;}
   if(a==='introSave'){X.intro=$('introTxt').value.trim();xsave();editIntro=false;render();return;}
@@ -1785,6 +1818,36 @@ function assemble(x){
   setSync('ok');
   document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-a=logout]');if(t){e.stopImmediatePropagation();e.preventDefault();auth.signOut().then(function(){location.reload();});}},true);
 }
+var PROF={};
+function loadPosts(){
+  window.__GP_POSTERR=0;
+  return db.collection('posts').get().then(function(sn){var a=[];sn.forEach(function(d){var v=d.data()||{};v.id=d.id;a.push(v);});window.__GP_POSTS=a;}).catch(function(){window.__GP_POSTS=[];window.__GP_POSTERR=1;}).then(function(){if(window.__GP_RENDER)window.__GP_RENDER();});
+}
+function openPostForm(kind){
+  var o=overlay(100008),c=card(o,460);
+  c.appendChild(el('div','font-weight:700;font-size:17px',kind==='admin'?'Đăng thông báo (Trưởng tộc / Trưởng chi)':'Đăng thông báo của thành viên'));
+  var css='width:100%;box-sizing:border-box;padding:9px;margin:3px 0 10px;border:1px solid #D9C28A;border-radius:6px;font-size:16px;background:#FFFFFF;color:#2B211A;-webkit-appearance:none;appearance:none;color-scheme:light;font-family:inherit';
+  c.appendChild(el('div','font-size:12px;color:#6B5530;margin-top:8px','Tiêu đề'));
+  var it=el('input',css);it.type='text';it.maxLength=120;c.appendChild(it);
+  c.appendChild(el('div','font-size:12px;color:#6B5530','Nội dung'));
+  var tx=el('textarea',css+';min-height:130px;resize:vertical');tx.maxLength=3000;c.appendChild(tx);
+  var msg=el('div','margin:4px 0 8px;color:#7A1F1A;min-height:18px;font-size:13px');c.appendChild(msg);
+  var b1=btn('Đăng',true),b2=btn('Hủy',false);function close(){if(o.parentNode)o.parentNode.removeChild(o);}b2.onclick=close;
+  b1.onclick=function(){var ti=String(it.value||'').trim(),te=String(tx.value||'').trim();
+    if(!ti){msg.textContent='Bạn nhập tiêu đề.';return;}if(!te){msg.textContent='Bạn nhập nội dung.';return;}
+    var u=auth.currentUser;if(!u){msg.textContent='Bạn đăng nhập lại rồi thử.';return;}
+    b1.disabled=true;msg.style.color='#6B5530';msg.textContent='Đang đăng...';
+    var id='q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),d={id:id,kind:kind,title:ti,text:te,author:String(PROF.name||PROF.username||''),role:ROLE,uid:u.uid,createdAt:Date.now()};
+    if(ROLE==='chi')d.chi=MYCHI;
+    db.collection('posts').doc(id).set(d).then(function(){window.__GP_POSTS=(window.__GP_POSTS||[]).concat([d]);close();if(window.__GP_RENDER)window.__GP_RENDER();note('Đã đăng thông báo.');}).catch(function(er){b1.disabled=false;msg.style.color='#7A1F1A';msg.textContent=msgOf(er);});};
+  c.appendChild(b1);c.appendChild(b2);
+}
+if(CLOUD){window.__GP_POST={
+  canPost:function(k){return k==='admin'?(ROLE==='admin'||ROLE==='chi'):(ROLE==='member');},
+  canDelete:function(p){var u=auth.currentUser;return ROLE==='admin'||(!!u&&p.uid===u.uid);},
+  openForm:function(k){if(!window.__GP_POST.canPost(k)){note('Tài khoản của bạn chưa được đăng ở mục này.');return;}openPostForm(k);},
+  del:function(id){db.collection('posts').doc(id).delete().then(function(){window.__GP_POSTS=(window.__GP_POSTS||[]).filter(function(p){return p.id!==id;});if(window.__GP_RENDER)window.__GP_RENDER();note('Đã xóa.');}).catch(function(er){note(msgOf(er));});}
+};}
 function boot(u){
   showLogin('Đang tải dữ liệu...');
   db.collection('users').doc(u.uid).get().then(function(d){
@@ -1793,7 +1856,7 @@ function boot(u){
     var reads=[db.collection('people').get(),db.collection('history').get(),db.collection('meta').doc('home').get(),db.collection('events').get()];
     if(prof.role==='admin')reads.push(db.collection('registry').get());
     return Promise.all(reads).then(function(r){return {prof:prof,people:r[0],hist:r[1],meta:r[2],events:r[3],reg:r[4]||null};});
-  }).then(assemble).catch(function(er){booted=false;auth.signOut();showLogin(msgOf(er));});
+  }).then(function(x){PROF=x.prof||{};return assemble(x);}).then(function(){loadPosts();}).catch(function(er){booted=false;auth.signOut();showLogin(msgOf(er));});
 }
 auth.onAuthStateChanged(function(u){if(u){if(registering||booted)return;booted=true;boot(u);}else{if(!booted&&!loginEl)showLogin('');}});
 })();
