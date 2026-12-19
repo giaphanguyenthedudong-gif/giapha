@@ -1670,14 +1670,15 @@ function doImport(txt,msg){
   commitOps(ops).then(function(){msg.textContent='Đã nhập xong'+(skipped?' (bỏ qua '+skipped+' mục quá nặng)':'')+'. Đang tải lại...';setTimeout(function(){location.reload();},1200);}).catch(function(er){msg.textContent=msgOf(er);});
 }
 function openBackup(){
-  var np=0,photos=0,mainObj=null;
-  try{mainObj=JSON.parse(MEM[K1]||'null');}catch(e){}
-  if(mainObj&&mainObj.people){Object.keys(mainObj.people).forEach(function(k){np++;if(mainObj.people[k]&&mainObj.people[k].photo)photos++;});}
-  function build(lite){var m=mainObj;if(lite&&mainObj){m=JSON.parse(JSON.stringify(mainObj));Object.keys(m.people||{}).forEach(function(k){if(m.people[k])m.people[k].photo='';});}
+  var mainObj=null,loaded=false;
+  function ensure(){if(loaded)return;loaded=true;try{mainObj=JSON.parse(MEM[K1]||'null');}catch(e){}}
+  function build(lite){ensure();var m=mainObj;if(lite&&mainObj){m=JSON.parse(JSON.stringify(mainObj));Object.keys(m.people||{}).forEach(function(k){if(m.people[k])m.people[k].photo='';});}
     return JSON.stringify({app:GPC.slug,time:new Date().toISOString(),main:m?JSON.stringify(m):null,extra:MEM[K2]||null});}
   var o=overlay(100008),c=card(o,560);
   c.appendChild(el('div','font-weight:700;font-size:16px;margin-bottom:6px','Sao lưu dữ liệu gia phả'));
-  c.appendChild(el('div','margin-bottom:8px;line-height:1.45','Bản sao lưu gồm '+np+' người ('+photos+' người có ảnh), lịch sử, giới thiệu và sự kiện. Không có mật khẩu hay tài khoản. Có họ tên và ngày sinh của cả họ, chỉ lưu nơi riêng tư.'));
+  var info=el('div','margin-bottom:8px;line-height:1.45','Đang đếm dữ liệu...');c.appendChild(info);
+  setTimeout(function(){ensure();var np=0,photos=0;if(mainObj&&mainObj.people){Object.keys(mainObj.people).forEach(function(k){np++;if(mainObj.people[k]&&mainObj.people[k].photo)photos++;});}
+    info.textContent='Bản sao lưu gồm '+np+' người ('+photos+' người có ảnh), lịch sử, giới thiệu và sự kiện. Không có mật khẩu hay tài khoản. Có họ tên và ngày sinh của cả họ, chỉ lưu nơi riêng tư.';},60);
   var msg=el('div','margin:8px 0;color:#1E6B3A;min-height:20px;line-height:1.4');c.appendChild(msg);
   function copyText(txt,okMsg){
     function fb(){var ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);msg.style.color=ok?'#1E6B3A':'#7A1F1A';msg.textContent=ok?okMsg:'Chưa sao chép được. Bạn dùng nút "Tải về file".';}
