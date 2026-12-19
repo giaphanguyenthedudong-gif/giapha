@@ -3,7 +3,7 @@
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&amp;family=Noto+Serif:wght@500;600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&amp;family=Noto+Serif:ital,wght@0,500;0,600;1,400&amp;family=Playfair+Display:wght@500;600;700&amp;display=swap">
 <style>
 :root{
   /* Bố cục: thanh công cụ trên cùng, cây ở giữa, hồ sơ bên phải (điện thoại: tờ trượt phía dưới) */
@@ -197,6 +197,9 @@ window.GP_CONFIG={
   subtitle:'Đời thứ nhất: Ông Nguyễn Thế Đa và vợ Cao Thị Hoét',
   brand:'Gia phả họ Nguyễn Thế',
   bookTitle:'Họ Nguyễn Thế – Du Đồng – Nho Lâm',
+  heroName:'Nguyễn Thế',
+  heroPlace:'Du Đồng – Nho Lâm',
+  heroNote:'nay là Tân Châu, Nghệ An',
   bookSub:'(nay là Tân Châu, Nghệ An)',
   loginSub:'Du Đồng – Nho Lâm (Tân Châu, Nghệ An)',
   profileBrand:'GIA PHẢ HỌ NGUYỄN THẾ – DU ĐỒNG – NHO LÂM',
@@ -1193,6 +1196,24 @@ var css='.hp{min-height:100%;background:var(--bg);color:var(--ink);font-family:v
 '.hp-tile .hp-ds{font-weight:600;color:#7a1f1f}'+
 '.hp-top [data-a=logout]{background:var(--gold);border:1px solid var(--gold);color:#3A0E0B;border-radius:6px;padding:6px 12px;font-weight:600;-webkit-appearance:none;appearance:none}'+
 '.hp-hero{padding-block:34px 18px;max-width:900px;margin:0 auto;text-align:center}'+
+'.hp-hero.rich{padding-block:40px 22px}'+
+'.hp-kick{font-family:var(--f-body);font-size:12px;font-weight:600;letter-spacing:.38em;text-indent:.38em;text-transform:uppercase;color:#8A6A1E}'+
+'.hp-hname{font-family:"Playfair Display","Noto Serif",Georgia,serif;font-weight:700;font-size:clamp(38px,9vw,64px);line-height:1.1;margin:10px 0 6px;color:var(--accent);letter-spacing:.01em;text-shadow:0 1px 0 rgba(201,162,74,.35)}'+
+'.hp-hplace{font-family:"Playfair Display","Noto Serif",Georgia,serif;font-weight:500;font-size:clamp(17px,3.6vw,24px);color:#4A3A22;letter-spacing:.03em}'+
+'.hp-hnote{font-family:"Noto Serif",Georgia,serif;font-style:italic;font-size:14px;color:var(--muted);margin-top:2px}'+
+'.hp-orn{display:flex;align-items:center;justify-content:center;gap:12px;color:#C9A24A;margin:18px auto;font-size:12px}'+
+'.hp-orn:before,.hp-orn:after{content:"";height:1px;width:min(110px,22vw);background:linear-gradient(90deg,transparent,#C9A24A)}'+
+'.hp-orn:after{background:linear-gradient(270deg,transparent,#C9A24A)}'+
+'.hp-first{display:inline-block;max-width:100%;padding:6px;border:1px solid #C9A24A;border-radius:14px;background:linear-gradient(180deg,#FFFDF6,#FBF3DE)}'+
+'.hp-first-in{border:1px solid rgba(201,162,74,.55);border-radius:9px;padding:16px 30px 20px}'+
+'.hp-first .hp-kick{margin-bottom:12px}'+
+'.hp-pair{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,34px);flex-wrap:wrap}'+
+'.hp-fn{min-width:150px}'+
+'.hp-fn small{display:block;font-family:var(--f-body);font-size:11.5px;letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;color:#8A6A1E;margin-bottom:4px}'+
+'.hp-fn b{display:block;font-family:"Playfair Display","Noto Serif",Georgia,serif;font-weight:600;font-size:clamp(22px,5vw,32px);line-height:1.2;color:#3A0E0B}'+
+'@media(max-width:560px){.hp-pair{flex-direction:column;gap:2px}.hp-first-in{padding:14px 16px 18px}.hp-amp{font-size:24px}}'+
+'.hp-amp{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-size:30px;color:#C9A24A;line-height:1}'+
+
 '.hp-hero h1{font-family:var(--f-name);font-size:clamp(22px,4.6vw,34px);line-height:1.3;margin:0 0 10px;color:var(--accent)}'+
 '.hp-sub{font-size:16px;font-weight:500;margin-bottom:12px}'+
 '.hp-intro{font-size:15px;line-height:1.7;color:var(--ink);white-space:pre-wrap;margin:0 auto;max-width:720px}'+
@@ -1289,7 +1310,12 @@ function renderHome(){
   if(editIntro){introHtml='<div class="hp-form" style="text-align:left"><textarea id="introTxt" rows="6" placeholder="Viết đôi dòng về dòng họ: gốc gác, nơi lập nghiệp, việc xây lăng, tách chi…">'+esc(X.intro)+'</textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-a="introCancel">Hủy</button><button type="button" class="btn primary" data-a="introSave">Lưu</button></div></div>';}
   else{introHtml='<p class="hp-intro'+(X.intro?'':' empty')+'">'+(X.intro?esc(X.intro):'Chưa có phần giới thiệu về dòng họ.')+'</p>'+(isAdmin()?'<p><button type="button" class="btn sm" data-a="introEdit">Sửa giới thiệu</button></p>':'');}
   pages.innerHTML=nav('home')+
-   '<div class="hp-hero gutter"><h1>'+esc(titleText())+'</h1><div class="hp-sub">'+esc(subText())+'</div>'+introHtml+'</div>'+
+   (GPC.heroName?
+    '<div class="hp-hero rich gutter"><div class="hp-kick">Gia phả dòng họ</div><h1 class="hp-hname">'+esc(GPC.heroName)+'</h1><div class="hp-hplace">'+esc(GPC.heroPlace||'')+'</div>'+(GPC.heroNote?'<div class="hp-hnote">('+esc(GPC.heroNote)+')</div>':'')+
+    '<div class="hp-orn" aria-hidden="true">◆</div>'+
+    '<div class="hp-first"><div class="hp-first-in"><div class="hp-kick">Đời thứ nhất</div><div class="hp-pair"><div class="hp-fn"><small>Cụ ông</small><b>'+esc(GPC.founders.husband)+'</b></div><div class="hp-amp" aria-hidden="true">&amp;</div><div class="hp-fn"><small>Cụ bà</small><b>'+esc(GPC.founders.wife)+'</b></div></div></div></div>'+
+    '<div style="height:10px"></div>'+introHtml+'</div>'
+   :'<div class="hp-hero gutter"><h1>'+esc(titleText())+'</h1><div class="hp-sub">'+esc(subText())+'</div>'+introHtml+'</div>')+
    '<div class="hp-grid gutter">'+
     '<button type="button" class="hp-tile" data-view="tree"><b>Xem phả đồ</b><span>'+n+' người · '+gens+' đời</span>'+(window.__GP_GUEST?'':'<span class="hp-ds">Tổng số đinh tính từ đời 1: '+dTot+'</span><span class="hp-ds">Tổng số đinh hiện tại: '+dAl+'</span>')+'</button>'+
     (window.__GP_GUEST?'':'<button type="button" class="hp-tile" data-view="gio"><b>Lịch giỗ</b><span>'+(nx?'Sắp tới: '+esc(nx.p.name)+(daysTo(nx.next)===0?' (hôm nay)':' (còn '+daysTo(nx.next)+' ngày)'):'Chưa có ngày giỗ nào được ghi')+'</span></button>'+
