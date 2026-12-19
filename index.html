@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html data-theme="light" data-viewer-font="system" style="color-scheme: light;"><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -799,7 +799,17 @@ function printTree(){
   window.addEventListener('afterprint',clean);setTimeout(clean,120000);
   if(img.complete)go();else img.onload=go;
 }
+function bookThumbs(cb){
+  var pp=P(),ks=Object.keys(pp).filter(function(k){return pp[k].photo;}),out={},left=ks.length,done=false;
+  function fin(){if(done)return;done=true;cb(out);}
+  if(!left){fin();return;}
+  setTimeout(fin,4000);
+  ks.forEach(function(k){var im=new Image();
+    im.onload=function(){try{var c=document.createElement('canvas'),m=90,sc=Math.min(1,m/Math.max(im.width,im.height));c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));c.getContext('2d').drawImage(im,0,0,c.width,c.height);out[k]=c.toDataURL('image/jpeg',0.7);}catch(e){}if(--left<=0)fin();};
+    im.onerror=function(){if(--left<=0)fin();};im.src=pp[k].photo;});
+}
 function printBook(){
+  if(!window.__bkTh){toast('Đang chuẩn bị sách, bạn chờ vài giây…');bookThumbs(function(t){window.__bkTh=t;try{printBook();}finally{window.__bkTh=null;}});return;}
   var pp=P(),ids=Object.keys(pp).filter(function(k){return pp[k].pending!==true;}),memo={},rid=role().id,scopeName='';
   if(rid!=='admin'&&rid!=='c'){
     var me=window.__GP_ME;
@@ -816,7 +826,7 @@ function printBook(){
   function entry(id){
     var p=pp[id],al=isAlive(p),sp=(p.spouses||[]).map(nm).filter(Boolean),ks=kidsOf(id).filter(function(k){return pp[k].pending!==true;}).sort(sortKids).map(function(k){return esc(pp[k].name);});
     var a=ageAt(p.birth,al?'':p.death);
-    return '<div class="bk-e"><div class="bk-h">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="">':'')+'<div><div class="bk-n">'+esc(p.name)+(p.alias?' <i>('+esc(p.alias)+')</i>':'')+'</div><div class="bk-m">Đời '+gen[id]+' · '+(p.gender==='M'?'Nam':'Nữ')+' · '+esc(p.chi||'')+(p.order&&(p.father||p.mother)?' · Con thứ '+esc(p.order):'')+'</div></div></div>'+
+    return '<div class="bk-e"><div class="bk-h">'+(window.__bkTh&&window.__bkTh[id]?'<img src="'+window.__bkTh[id]+'" alt="">':'')+'<div><div class="bk-n">'+esc(p.name)+(p.alias?' <i>('+esc(p.alias)+')</i>':'')+'</div><div class="bk-m">Đời '+gen[id]+' · '+(p.gender==='M'?'Nam':'Nữ')+' · '+esc(p.chi||'')+(p.order&&(p.father||p.mother)?' · Con thứ '+esc(p.order):'')+'</div></div></div>'+
       row('Ngày sinh',p.birth?fmtDate(p.birth):'')+
       row('Tình trạng',al?'Còn sống'+(a!==null?' ('+a+' tuổi)':''):'Đã mất'+(a!==null?', hưởng '+(a>=60?'thọ ':'dương ')+a+' tuổi':''))+
       (al?'':row('Ngày mất (dương lịch)',p.death?fmtDate(p.death):'')+row('Ngày mất (âm lịch)',esc(p.deathLunar||''))+row('Ngày giỗ',esc(p.gio||'')))+
@@ -846,14 +856,14 @@ function printBook(){
    '#gpPrint .bk-g{page-break-before:always}#gpPrint .bk-c+.bk-g{page-break-before:auto}'+
    '#gpPrint h2{font-size:20pt;color:#7a1f1f;border-bottom:2px solid #b8892b;padding-bottom:4px;margin:0 0 12px}'+
    '#gpPrint .bk-toc{list-style:none;padding:0;font-size:13pt}#gpPrint .bk-toc li{display:flex;justify-content:space-between;border-bottom:1px dotted #aaa;padding:6px 0}#gpPrint .bk-toc span{color:#666}#gpPrint .bk-s{color:#555;font-size:11pt}'+
-   '#gpPrint .bk-e{break-inside:avoid;page-break-inside:avoid;border:1px solid #d8cdb4;border-radius:4px;padding:8px 12px;margin:0 0 10px}'+
+   '#gpPrint .bk-e{break-inside:avoid;border:1px solid #d8cdb4;border-radius:4px;padding:8px 12px;margin:0 0 10px}'+
    '#gpPrint .bk-h{display:flex;gap:10px;align-items:center;margin-bottom:4px}#gpPrint .bk-h img{width:52px;height:52px;object-fit:cover;border-radius:4px}'+
    '#gpPrint .bk-n{font-size:14pt;font-weight:700}#gpPrint .bk-m{font-size:10pt;color:#777}'+
    '#gpPrint .bk-r{display:flex;gap:8px;font-size:10.5pt}#gpPrint .bk-r span{width:38mm;flex:none;color:#666}#gpPrint .bk-r b{font-weight:500}#gpPrint .bk-t{margin-top:4px;font-size:10.5pt;font-style:italic}}';
   document.head.appendChild(st);document.body.appendChild(box);
   function clean(){if(box.parentNode)box.parentNode.removeChild(box);if(st.parentNode)st.parentNode.removeChild(st);window.removeEventListener('afterprint',clean);}
   window.addEventListener('afterprint',clean);setTimeout(clean,300000);
-  toast('Trong hộp thoại in, chọn "Lưu dưới dạng PDF"');setTimeout(function(){window.print();},400);
+  toast('Trong hộp thoại in, chọn "Lưu dưới dạng PDF"');setTimeout(function(){window.print();},150);
 }
 function memberAddOk(d,sp){var me=window.__GP_ME,mysp=((P()[me]||{}).spouses||[]);if(!me||!P()[me])return false;if(d.father!==me&&d.mother!==me)return !d.father&&!d.mother&&sp.length===1&&sp[0]===me&&P()[me].gender!==d.gender;var o=d.father===me?d.mother:d.father;return !o||mysp.indexOf(o)>=0;}
 function submitForm(mode,old){
