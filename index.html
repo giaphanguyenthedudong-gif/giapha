@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html data-theme="light" data-viewer-font="system" style="color-scheme: light;"><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1069,7 +1069,7 @@ if(!CLOUD){
 if(typeof firebase==='undefined'||!firebase.firestore||!firebase.auth){fatal('Không tải được thư viện Firebase. Bạn kiểm tra mạng rồi tải lại trang (F5).');return;}
 firebase.initializeApp(CFG);
 var auth=firebase.auth(),db=firebase.firestore();
-var ADMIN=false,ROLE='',ME='',EDS={},MYADD={},registering=false,booted=false,MEM={},synced={people:{},hist:{},events:{},intro:null,registry:{}},timers={},running=false,again={},loginEl=null;
+var ADMIN=false,ROLE='',ME='',EDS={},MYADD={},SYNCRAW={},registering=false,booted=false,MEM={},synced={people:{},hist:{},events:{},intro:null,registry:{}},timers={},running=false,again={},loginEl=null;
 
 function showLogin(msg){
   if(loginEl){var e0=loginEl.querySelector('[data-e]');if(e0)e0.textContent=msg||'';var b0=loginEl.querySelector('button');if(b0)b0.disabled=false;return;}
@@ -1119,25 +1119,28 @@ function computeEditors(people){
   Object.keys(res).forEach(function(k){res[k].sort();});
   return res;
 }
+var ALLOWF=['name','alias','birth','alive','death','deathLunar','gio','note','photo'];
+function memberDoc(id,local){var doc=plainCopy(SYNCRAW[id]);ALLOWF.forEach(function(k){if(local[k]!==undefined)doc[k]=local[k];});return doc;}
 function docOf(id,person){var d=plainCopy(person);if(EDS[id]&&EDS[id].length)d.editors=EDS[id];return d;}
 function pushMain(){
   var d;try{d=JSON.parse(MEM[K1]||'null');}catch(e){d=null;}
   if(!d||!d.people)return Promise.resolve();
-  var people=d.people,hist=(d.history||[]).slice(0,300),ids=Object.keys(people),ops=[],ns={people:{},hist:{}},big=0;
+  var people=d.people,hist=(d.history||[]).slice(0,300),ids=Object.keys(people),ops=[],ns={people:{},hist:{},raw:{}},big=0;
   if(ADMIN)EDS=computeEditors(people);
   var gone=Object.keys(synced.people).filter(function(id){return !people[id]&&(ADMIN||MYADD[id]);});
   if(ADMIN&&(!ids.length||gone.length>3)){setSync('err','Đã chặn xóa nhiều người cùng lúc. Bạn tải lại trang (F5).');return Promise.resolve();}
   ids.forEach(function(id){
     if(!ADMIN&&synced.people[id]===undefined&&people[id].pending===true&&people[id].addedBy===ME){EDS[id]=[ME];window.__GP_ED[id]=1;MYADD[id]=1;}
     if(!ADMIN&&!(window.__GP_ED&&window.__GP_ED[id]))return;
-    var doc=docOf(id,people[id]),j=canon(doc);
-    if(synced.people[id]!==j){if(j.length>900000){big++;return;}ops.push({ref:db.collection('people').doc(id),data:doc,create:synced.people[id]===undefined});ns.people[id]=j;}});
+    var doc=(!ADMIN&&SYNCRAW[id])?memberDoc(id,people[id]):docOf(id,people[id]),j=canon(doc);
+    if(synced.people[id]!==j){if(j.length>900000){big++;return;}ops.push({ref:db.collection('people').doc(id),data:doc,create:synced.people[id]===undefined});ns.people[id]=j;ns.raw[id]=doc;}});
   gone.forEach(function(id){ops.push({del:1,ref:db.collection('people').doc(id)});ns.people[id]=null;});
   hist.forEach(function(h){if(!h||!h.id)return;if(!ADMIN&&synced.hist[h.id]!==undefined)return;var j=canon(h);if(synced.hist[h.id]!==j){if(j.length>900000)return;ops.push({ref:db.collection('history').doc(h.id),data:plainCopy(h)});ns.hist[h.id]=j;}});
   if(big)note('Có hồ sơ quá nặng (ảnh lớn), chưa lưu được. Bạn đổi ảnh nhỏ hơn.');
   if(!ops.length)return Promise.resolve();
   return commitOps(ops).then(function(){
     Object.keys(ns.people).forEach(function(id){if(ns.people[id]===null)delete synced.people[id];else synced.people[id]=ns.people[id];});
+    Object.keys(ns.raw).forEach(function(id){SYNCRAW[id]=ns.raw[id];});
     Object.keys(ns.hist).forEach(function(id){synced.hist[id]=ns.hist[id];});
     syncRegistry();
   });
@@ -1333,7 +1336,8 @@ function tsOf(id){return Number(String(id).slice(1,14))||0;}
 function assemble(x){
   ROLE=String(x.prof.role||'');ADMIN=(ROLE==='admin');ME=String(x.prof.personId||'');
   var people={},hist=[],evs=[],intro='',n=0;
-  x.people.forEach(function(d){var v=d.data();synced.people[d.id]=canon(v);if(v.pending===true&&v.addedBy&&v.addedBy===String(x.prof.personId||''))MYADD[d.id]=1;if(v.editors){EDS[d.id]=v.editors;delete v.editors;}people[d.id]=v;n++;});
+  x.people.forEach(function(d){var v=d.data();synced.people[d.id]=canon(v);SYNCRAW[d.id]=plainCopy(v);if(v.pending===true&&v.addedBy&&v.addedBy===String(x.prof.personId||''))MYADD[d.id]=1;if(v.editors){EDS[d.id]=v.editors;delete v.editors;}people[d.id]=v;n++;});
+  Object.keys(people).forEach(function(a){(people[a].spouses||[]).forEach(function(b){var q=people[b];if(q){q.spouses=q.spouses||[];if(q.spouses.indexOf(a)<0)q.spouses.push(a);}});});
   window.__GP_ME=ME;window.__GP_ED={};if(ME)Object.keys(EDS).forEach(function(id){if(EDS[id].indexOf(ME)>=0)window.__GP_ED[id]=1;});
   x.hist.forEach(function(d){var v=d.data();hist.push(v);synced.hist[d.id]=canon(v);});
   hist.sort(function(a,b){return tsOf(b.id)-tsOf(a.id);});hist=hist.slice(0,300);
