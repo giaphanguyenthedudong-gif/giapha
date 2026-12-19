@@ -1687,13 +1687,14 @@ function openChiCreate(done){
   var iN=inputRow(c,'Họ tên trưởng chi','text',''),iU=inputRow(c,'Tên đăng nhập (không dấu)','text','');
   c.appendChild(el('div','font-size:12px;color:#6B5530;margin-top:8px','Quản lý nhánh nào'));
   var sel=el('select','width:100%;box-sizing:border-box;padding:9px;margin:3px 0 2px;border:1px solid #D9C28A;border-radius:6px;font-size:16px;background:#FFFFFF;color:#2B211A');
-  chis.forEach(function(x){var op=document.createElement('option');op.value=x;op.textContent=x;sel.appendChild(op);});c.appendChild(sel);
+  var ph=document.createElement('option');ph.value='';ph.textContent='— Chọn nhánh —';sel.appendChild(ph);
+  chis.filter(function(x){return x.indexOf('Nhánh')===0;}).forEach(function(x){var op=document.createElement('option');op.value=x;op.textContent=x;sel.appendChild(op);});c.appendChild(sel);
   var i1=inputRow(c,'Mật khẩu (từ 8 ký tự)','password',''),i2=inputRow(c,'Nhập lại mật khẩu','password','');
   var msg=el('div','margin:10px 0;color:#7A1F1A;min-height:20px;font-size:13px');c.appendChild(msg);
   var b1=btn('Tạo tài khoản',true),b2=btn('Hủy',false);function close(){if(o.parentNode)o.parentNode.removeChild(o);}b2.onclick=close;
   b1.onclick=function(){
     var name=tcase(iN.value),un=normUser(iU.value),pw=i1.value;
-    if(!name){msg.textContent='Bạn nhập họ tên.';return;}if(un.length<3){msg.textContent='Tên đăng nhập cần từ 3 ký tự, viết không dấu.';return;}
+    if(!name){msg.textContent='Bạn nhập họ tên.';return;}if(!sel.value){msg.textContent='Bạn chọn nhánh mà người này quản lý (Nhánh Phương hoặc Nhánh Thức).';return;}if(un.length<3){msg.textContent='Tên đăng nhập cần từ 3 ký tự, viết không dấu.';return;}
     if(pw.length<8){msg.textContent='Mật khẩu cần từ 8 ký tự.';return;}if(pw!==i2.value){msg.textContent='Hai lần nhập mật khẩu chưa giống nhau.';return;}
     b1.disabled=true;msg.textContent='Đang tạo...';
     var sec=firebase.initializeApp(firebase.app().options,'sec'+Date.now()),sa=sec.auth(),made=null;
@@ -1723,6 +1724,10 @@ function openAccounts(){
       var l1=el('div','font-weight:600');l1.textContent=(v.name||v.username||v._id)+'  ('+(v.username||'')+')';
       var l2=el('div','color:#6B5530');l2.textContent='Trong cây: '+(per?per.name:(v.role==='admin'?'(quản trị)':v.role==='chi'?'(trưởng chi)':'không rõ'))+' · '+roleVN(v.role,v);
       info.appendChild(l1);info.appendChild(l2);row.appendChild(info);
+      if(v.role==='chi'){var cs=document.createElement('select');cs.setAttribute('aria-label','Đổi nhánh');cs.style.cssText='padding:6px;border:1px solid #D9C28A;border-radius:6px;font-size:13px;background:#fff;color:#2B211A';
+        ['Nhánh Phương','Nhánh Thức'].concat(['Gốc','Con gái và con cháu ngoại'].filter(function(x){return x===v.chi;})).forEach(function(x){var op=document.createElement('option');op.value=x;op.textContent=x;if(x===v.chi)op.selected=true;cs.appendChild(op);});
+        cs.onchange=function(){db.collection('users').doc(v._id).update({chi:cs.value}).then(function(){note('Đã đổi nhánh của '+(v.name||v.username)+' thành '+cs.value+'. Người đó đăng xuất rồi đăng nhập lại để áp dụng.');load();}).catch(function(er){note(msgOf(er));});};
+        var cw=el('div','display:flex;align-items:center;gap:6px;font-size:12px;color:#6B5530');cw.appendChild(document.createTextNode('Nhánh:'));cw.appendChild(cs);row.appendChild(cw);}
       if(v.role==='viewer'){var a=btn('Duyệt',true);a.onclick=function(){setRole(v._id,'member');};row.appendChild(a);}
       if(v.role==='member'){var a2=btn('Thu hồi quyền sửa',false);a2.onclick=function(){setRole(v._id,'viewer');};row.appendChild(a2);}
       if(v.role!=='admin'){var d2=btn(delId===v._id?'Bấm lại để xóa':'Xóa tài khoản',false);d2.style.color='#7A1F1A';d2.onclick=function(){if(delId===v._id)removeAcc(v);else{delId=v._id;draw(rows);}};row.appendChild(d2);}
