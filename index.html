@@ -13,7 +13,7 @@
   --f-body:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif;
   --f-name:'Noto Serif',Georgia,'Times New Roman',serif;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme:dark){:root[data-theme="auto-dark"]{
   --bg:#0E1613; --surface:#16211D; --ink:#E5EEEA; --muted:#94A69F; --line:#2B3A35; --soft:#1D2B26;
   --accent:#E36A62; --accent-ink:#1A0A09; --focus:#7FB0FF; --warn:#E0B25A; --ok:#6CCBA5;
   --c0:#A89DC2; --c1:#55BBA3; --c2:#7DA6DE; --c3:#DDAE55; color-scheme:dark}}
@@ -1036,6 +1036,16 @@ $('oH').onclick=function(){S.orient='h';$('oH').setAttribute('aria-pressed',true
 $('zIn').onclick=function(){setZoom(S.zoom*1.2);};
 $('zOut').onclick=function(){setZoom(S.zoom/1.2);};
 $('zFit').onclick=function(){fit(true);};
+/* chụm hai ngón tay để phóng to / thu nhỏ trên điện thoại */
+(function(){var vp=$('vp'),p0=null;
+  function dist(t){var a=t[0],b=t[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);}
+  vp.addEventListener('touchstart',function(e){if(e.touches.length===2){p0={d:dist(e.touches),z:S.zoom};e.preventDefault();}else p0=null;},{passive:false});
+  vp.addEventListener('touchmove',function(e){if(!p0||e.touches.length!==2)return;e.preventDefault();
+    var r=vp.getBoundingClientRect(),cx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;
+    setZoom(p0.z*dist(e.touches)/p0.d,cx,cy);},{passive:false});
+  function end(e){if(!e.touches||e.touches.length<2)p0=null;}
+  vp.addEventListener('touchend',end);vp.addEventListener('touchcancel',end);
+})();
 $('vp').addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();var r=this.getBoundingClientRect();setZoom(S.zoom*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top);}},{passive:false});
 $('q').addEventListener('input',function(){
   S.q=this.value.trim();var box=$('results');
