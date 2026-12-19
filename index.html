@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-theme="light" data-viewer-font="system" style="color-scheme: light;"><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -800,7 +800,14 @@ function printTree(){
   if(img.complete)go();else img.onload=go;
 }
 function printBook(){
-  var pp=P(),ids=Object.keys(pp).filter(function(k){return pp[k].pending!==true;}),memo={};
+  var pp=P(),ids=Object.keys(pp).filter(function(k){return pp[k].pending!==true;}),memo={},rid=role().id,scopeName='';
+  if(rid!=='admin'&&rid!=='c'){
+    var me=window.__GP_ME;
+    if(!me||!pp[me]){toast('Tài khoản của bạn chưa gắn với hồ sơ nào trên cây nên chưa in được');return;}
+    var keep={};keep[me]=1;Object.keys(descendants(me)).forEach(function(k){keep[k]=1;});
+    Object.keys(keep).slice().forEach(function(k){(pp[k].spouses||[]).forEach(function(x){if(pp[x])keep[x]=1;});});
+    ids=ids.filter(function(k){return keep[k];});scopeName=pp[me].name;
+  }
   if(!ids.length){toast('Chưa có dữ liệu để xuất');return;}
   var gen={};ids.forEach(function(k){gen[k]=genOf(k,memo,{});});
   var maxG=Math.max.apply(null,ids.map(function(k){return gen[k];}));
@@ -827,7 +834,7 @@ function printBook(){
     body+='<section class="bk-g"><h2>Đời thứ '+g+'</h2>'+list.map(entry).join('')+'</section>';
   }
   var now=new Date(),dt=now.getDate()+'/'+(now.getMonth()+1)+'/'+now.getFullYear(),alive=ids.filter(function(k){return isAlive(pp[k]);}).length;
-  var html='<section class="bk-c"><div class="bk-b1"></div><h1>GIA PHẢ</h1><h3>Họ Nguyễn Thế – Du Đồng – Nho Lâm</h3><p>(nay là Tân Châu, Nghệ An)</p><div class="bk-b1"></div><p class="bk-d">Xuất ngày '+dt+'</p></section>'+
+  var html='<section class="bk-c"><div class="bk-b1"></div><h1>GIA PHẢ</h1><h3>Họ Nguyễn Thế – Du Đồng – Nho Lâm</h3><p>(nay là Tân Châu, Nghệ An)</p>'+(scopeName?'<p class="bk-sc">Phần gia đình của <b>'+esc(scopeName)+'</b><br>(vợ hoặc chồng, con, cháu và các đời sau)</p>':'')+'<div class="bk-b1"></div><p class="bk-d">Xuất ngày '+dt+'</p></section>'+
     '<section class="bk-g"><h2>Mục lục</h2><ul class="bk-toc">'+toc+'</ul><p class="bk-s">Tổng cộng '+ids.length+' người, '+alive+' người còn sống, '+maxG+' đời.</p><p class="bk-s">Trong mỗi đời, người được xếp theo cha mẹ rồi theo thứ tự con. Tên người thuộc dòng họ ngoại hoặc làm dâu, làm rể cũng được ghi.</p></section>'+body;
   var box=document.createElement('div'),st=document.createElement('style');
   box.id='gpPrint';box.style.display='none';box.innerHTML=html;
@@ -835,7 +842,7 @@ function printBook(){
    '@media print{body>*:not(#gpPrint){display:none!important}#gpPrint{display:block!important;font-family:"Noto Serif","Times New Roman",serif;color:#222;font-size:11.5pt;line-height:1.5}'+
    '#gpPrint .bk-c{height:240mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}'+
    '#gpPrint .bk-c h1{font-size:46pt;letter-spacing:8px;color:#7a1f1f;margin:18px 0 6px}#gpPrint .bk-c h3{font-size:19pt;margin:6px 0;font-weight:600}#gpPrint .bk-c p{margin:4px 0;font-size:13pt}'+
-   '#gpPrint .bk-b1{width:60%;height:0;border-top:3px double #b8892b;margin:22px 0}#gpPrint .bk-d{color:#777;margin-top:30px!important;font-size:11pt!important}'+
+   '#gpPrint .bk-b1{width:60%;height:0;border-top:3px double #b8892b;margin:22px 0}#gpPrint .bk-sc{margin-top:18px!important;font-size:14pt!important;line-height:1.6}#gpPrint .bk-d{color:#777;margin-top:30px!important;font-size:11pt!important}'+
    '#gpPrint .bk-g{page-break-before:always}#gpPrint .bk-c+.bk-g{page-break-before:auto}'+
    '#gpPrint h2{font-size:20pt;color:#7a1f1f;border-bottom:2px solid #b8892b;padding-bottom:4px;margin:0 0 12px}'+
    '#gpPrint .bk-toc{list-style:none;padding:0;font-size:13pt}#gpPrint .bk-toc li{display:flex;justify-content:space-between;border-bottom:1px dotted #aaa;padding:6px 0}#gpPrint .bk-toc span{color:#666}#gpPrint .bk-s{color:#555;font-size:11pt}'+
