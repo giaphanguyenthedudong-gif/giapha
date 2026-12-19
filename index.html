@@ -1383,6 +1383,7 @@ function $(id){return document.getElementById(id);}
 function el(tag,css,html){var e=document.createElement(tag);if(css)e.style.cssText=css;if(html!=null)e.innerHTML=html;return e;}
 function plain(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
 function normUser(s){return plain(s).replace(/[^a-z0-9._-]/g,'');}
+function loginId(s){var t=String(s||'').trim().toLowerCase();if(t.indexOf('@')>0&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(t))return t;var u=normUser(t);return u?u+DOMAIN:'';}
 function canon(v){if(Array.isArray(v))return '['+v.map(canon).join(',')+']';if(v&&typeof v==='object'){return '{'+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+':'+canon(v[k]);}).join(',')+'}';}return JSON.stringify(v);}
 function pristine(){try{var c=document.documentElement.cloneNode(true),s=c.querySelectorAll('script'),i;for(i=0;i<s.length;i++){if(!s[i].hasAttribute('data-gp'))s[i].parentNode.removeChild(s[i]);}return '<!doctype html>'+NL+c.outerHTML;}catch(e){return '';}}
 var SRC=pristine();
@@ -1394,7 +1395,7 @@ function fatal(m){var o=overlay(100050),c=card(o,440),b=el('b','color:#7A1F1A','
 function msgOf(e){var c=String((e&&e.code)||'');
   if(c==='gp/noprofile')return 'Tài khoản chưa được cấp quyền. Bạn báo trưởng tộc.';
   if(c==='gp/nocrypto')return 'Trình duyệt này chưa hỗ trợ tạo tài khoản. Bạn thử bằng Safari hoặc Chrome bản mới.';
-  if(c.indexOf('email-already-in-use')>=0)return 'Tên đăng nhập này đã có người dùng. Bạn chọn tên khác.';
+  if(c.indexOf('email-already-in-use')>=0)return 'Tên đăng nhập này đã có người dùng. Bạn chọn tên khác (nếu bạn quên PIN và đã nhờ trưởng tộc đặt lại, hãy thêm số vào tên, ví dụ hoanghung2).';
   if(c.indexOf('invalid-credential')>=0||c.indexOf('wrong-password')>=0||c.indexOf('user-not-found')>=0||c.indexOf('invalid-email')>=0)return 'Tên đăng nhập hoặc mật khẩu chưa đúng.';
   if(c.indexOf('too-many-requests')>=0)return 'Thử sai quá nhiều lần. Bạn đợi vài phút rồi thử lại.';
   if(c.indexOf('network')>=0||c.indexOf('unavailable')>=0)return 'Không kết nối được mạng.';
@@ -1440,8 +1441,24 @@ function showLogin(msg){
   var b=el('button','width:100%;padding:10px;border:0;border-radius:8px;background:#6E1B17;color:#fff;font-size:16px;cursor:pointer','Đăng nhập');b.type='submit';
   f.appendChild(u);f.appendChild(p);f.appendChild(er);f.appendChild(b);c.appendChild(f);
   var rb=el('button','width:100%;padding:10px;margin-top:12px;border:1px solid #6E1B17;border-radius:8px;background:#fff;color:#6E1B17;font-size:15px;cursor:pointer','Tạo tài khoản (dành cho người trong họ)');rb.type='button';rb.onclick=openRegister;c.appendChild(rb);
-  c.appendChild(el('p','font-size:12px;color:#6B5530;margin:10px 0 0','Cần nhập đúng họ tên, ngày sinh và tên bố hoặc mẹ như trong gia phả. Quên mã PIN thì báo trưởng tộc.'));
-  f.onsubmit=function(ev){ev.preventDefault();var un=normUser(u.value);if(!un||!p.value){er.textContent='Bạn nhập tên đăng nhập và mật khẩu.';return;}b.disabled=true;er.textContent='Đang đăng nhập...';auth.signInWithEmailAndPassword(un+DOMAIN,p.value).catch(function(e){b.disabled=false;er.textContent=msgOf(e);});};
+  c.appendChild(el('p','font-size:12px;color:#6B5530;margin:10px 0 0','Cần nhập đúng họ tên, ngày sinh và tên bố hoặc mẹ như trong gia phả.'));
+  var fg=el('button','width:100%;padding:8px;margin-top:6px;border:0;background:none;color:#1F5FBF;text-decoration:underline;font-size:14px;cursor:pointer','Quên mật khẩu hoặc mã PIN?');fg.type='button';
+  fg.onclick=function(){var o2=overlay(100020),k=card(o2,400);k.appendChild(el('div','font-weight:700;font-size:17px;margin-bottom:8px','Quên mật khẩu hoặc mã PIN'));
+    k.appendChild(el('div','font-size:14px;font-weight:600;margin:4px 0','Nếu bạn đã gắn email vào tài khoản:'));
+    var ecss='width:100%;box-sizing:border-box;padding:9px;margin:3px 0 6px;border:1px solid #D9C28A;border-radius:6px;font-size:16px;background:#FFFFFF;color:#2B211A;-webkit-appearance:none;appearance:none;color-scheme:light';
+    var em=el('input',ecss);em.type='email';em.placeholder='Email đã gắn với tài khoản';em.setAttribute('autocapitalize','none');k.appendChild(em);
+    var er3=el('div','min-height:18px;font-size:13px;color:#7A1F1A');k.appendChild(er3);
+    var sb=el('button','width:100%;padding:9px;border:0;border-radius:8px;background:#6E1B17;color:#fff;font-size:15px;cursor:pointer','Gửi thư đặt lại mật khẩu');sb.type='button';
+    sb.onclick=function(){var m=String(em.value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){er3.style.color='#7A1F1A';er3.textContent='Bạn nhập đúng địa chỉ email.';return;}
+      sb.disabled=true;try{auth.languageCode='vi';}catch(e){}
+      auth.sendPasswordResetEmail(m).then(function(){er3.style.color='#1E6B3A';er3.textContent='Đã gửi (nếu email đúng). Bạn mở hộp thư, kể cả mục Spam, bấm đường link để đặt mật khẩu mới. Sau đó đăng nhập bằng email này.';sb.disabled=false;}).catch(function(e){sb.disabled=false;er3.style.color='#7A1F1A';er3.textContent=(String((e&&e.code)||'').indexOf('too-many')>=0?'Gửi quá nhiều lần, bạn đợi vài phút.':'Chưa gửi được. Bạn kiểm tra email hoặc làm theo các bước dưới đây.');});};
+    k.appendChild(sb);
+    k.appendChild(el('div','font-size:14px;font-weight:600;margin:14px 0 4px','Nếu bạn chưa gắn email:'));
+    [['Bước 1','Nhắn cho trưởng tộc (hoặc trưởng chi) của bạn, nói tên đăng nhập bạn đã dùng.'],['Bước 2','Trưởng tộc đặt lại tài khoản của bạn trong mục "Tài khoản".'],['Bước 3','Bạn bấm "Tạo tài khoản", điền lại họ tên, ngày sinh, tên bố hoặc mẹ, đặt một tên đăng nhập MỚI (ví dụ thêm số 2 vào cuối) và mã PIN mới.'],['Bước 4','Nhắn trưởng tộc bấm Duyệt lại để bạn sửa được hồ sơ.']].forEach(function(x){var d=el('div','margin:6px 0;font-size:14px;line-height:1.5');var bb=el('b','',x[0]+': ');d.appendChild(bb);d.appendChild(document.createTextNode(x[1]));k.appendChild(d);});
+    k.appendChild(el('div','font-size:12px;color:#6B5530;margin-top:8px','Vì app không dùng email thật nên không gửi được thư đặt lại mật khẩu. Cách trên là cách nhanh nhất. Dữ liệu và hồ sơ của bạn trên cây vẫn giữ nguyên.'));
+    var cl2=el('button','width:100%;padding:10px;margin-top:12px;border:1px solid #6E1B17;border-radius:8px;background:#fff;color:#6E1B17;font-size:15px;cursor:pointer','Đóng');cl2.type='button';cl2.onclick=function(){if(o2.parentNode)o2.parentNode.removeChild(o2);};k.appendChild(cl2);};
+  c.appendChild(fg);
+  f.onsubmit=function(ev){ev.preventDefault();var un=loginId(u.value);if(!un||!p.value){er.textContent='Bạn nhập tên đăng nhập (hoặc email đã gắn) và mật khẩu.';return;}b.disabled=true;er.textContent='Đang đăng nhập...';auth.signInWithEmailAndPassword(un,p.value).catch(function(e){b.disabled=false;er.textContent=msgOf(e);});};
 }
 function hideLogin(){if(loginEl&&loginEl.parentNode)loginEl.parentNode.removeChild(loginEl);loginEl=null;}
 
@@ -1600,7 +1617,10 @@ function openRegister(){
       iP=inputRow(c,'Họ tên đầy đủ của bố hoặc mẹ ruột (dâu, rể: tên chồng hoặc vợ)','text','Nguyễn Văn B'),
       iU=inputRow(c,'Tên đăng nhập bạn muốn dùng (không dấu)','text','nguyenvana'),
       iK=inputRow(c,'Mã PIN 6 số (bạn tự đặt, nhớ kỹ)','password',''),
-      iK2=inputRow(c,'Nhập lại mã PIN','password','');
+      iK2=inputRow(c,'Nhập lại mã PIN','password',''),
+      iM=inputRow(c,'Email (không bắt buộc): để tự lấy lại mã PIN khi quên','email','');
+  iM.setAttribute('autocapitalize','none');
+  c.appendChild(el('div','font-size:12px;color:#6B5530;margin:-4px 0 4px','Nếu nhập email, bạn sẽ nhận một thư xác nhận. Sau khi bấm link trong thư, bạn đăng nhập bằng email thay cho tên đăng nhập. Không nhập cũng được: quên PIN thì nhờ trưởng tộc đặt lại.'));
   iK.setAttribute('inputmode','numeric');iK.setAttribute('maxlength','6');iK.setAttribute('autocomplete','new-password');
   iK2.setAttribute('inputmode','numeric');iK2.setAttribute('maxlength','6');iK2.setAttribute('autocomplete','new-password');
   var msg=el('div','margin:10px 0;color:#7A1F1A;min-height:20px;font-size:13px');c.appendChild(msg);
@@ -1615,6 +1635,7 @@ function openRegister(){
     if(!/^[0-9]{6}$/.test(pin)){msg.textContent='Mã PIN phải đúng 6 chữ số.';return;}
     if(pin!==iK2.value){msg.textContent='Hai lần nhập mã PIN chưa giống nhau.';return;}
     if(weakPin(pin)){msg.textContent='Mã PIN quá dễ đoán (như 123456, 111111). Bạn chọn dãy số khác.';return;}
+    var mail=String(iM.value||'').trim().toLowerCase();if(mail&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){msg.textContent='Email chưa đúng. Bạn sửa lại hoặc để trống.';return;}
     registering=true;b1.disabled=true;msg.textContent='Đang kiểm tra...';
     sha256(normName(name)+'|'+dob+'|'+par).then(function(h){key=h;return auth.createUserWithEmailAndPassword(un+DOMAIN,pin);}).then(function(cred){
       var u=cred.user;
@@ -1625,7 +1646,9 @@ function openRegister(){
         b.set(db.collection('claims').doc(pid),{uid:u.uid});
         return b.commit();
       }).then(function(){return u;},function(er){return u.delete().catch(function(){}).then(function(){throw er;});});
-    }).then(function(u){registering=false;close();booted=true;boot(u);}).catch(function(er){registering=false;b1.disabled=false;auth.signOut().catch(function(){});msg.textContent=regMsg(er);});
+    }).then(function(u){registering=false;close();booted=true;boot(u);
+      if(mail){try{auth.languageCode='vi';}catch(e){}u.verifyBeforeUpdateEmail(mail).then(function(){note('Đã gửi thư xác nhận tới '+mail+'. Bạn mở thư (xem cả mục Spam) và bấm link. Sau đó đăng nhập bằng email này.');}).catch(function(){note('Tài khoản đã tạo, nhưng chưa gửi được thư xác nhận email. Bạn có thể gắn email sau trong mục Đổi mã PIN.');});}
+    }).catch(function(er){registering=false;b1.disabled=false;auth.signOut().catch(function(){});msg.textContent=regMsg(er);});
   };
   c.appendChild(b1);c.appendChild(b2);
 }
@@ -1661,6 +1684,23 @@ function openConfirm(){
     c.appendChild(row);});
   var cl=btn('Đóng',false);cl.style.marginTop='12px';cl.onclick=function(){if(o.parentNode)o.parentNode.removeChild(o);};c.appendChild(cl);
 }
+function openRecoveryEmail(){
+  var o=overlay(100007),c=card(o,420),u=auth.currentUser;
+  c.appendChild(el('div','font-weight:700;font-size:17px','Gắn email để lấy lại mật khẩu'));
+  var has=u&&u.email&&u.email.slice(-DOMAIN.length)!==DOMAIN;
+  c.appendChild(el('div','color:#6B5530;font-size:13px;margin:6px 0',has?'Email hiện tại: '+u.email:'Tài khoản này chưa gắn email thật.'));
+  c.appendChild(el('div','color:#6B5530;font-size:13px;margin:6px 0','Khi quên mật khẩu, bạn bấm "Quên mật khẩu" ở màn hình đăng nhập để nhận thư đặt lại. Sau khi gắn xong, bạn đăng nhập bằng EMAIL (thay cho tên đăng nhập).'));
+  var iE=inputRow(c,'Email thật của bạn','email',''),iP=inputRow(c,'Mật khẩu hiện tại','password','');
+  var msg=el('div','margin:10px 0;color:#7A1F1A;min-height:20px;font-size:13px');c.appendChild(msg);
+  var b1=btn('Gửi thư xác nhận',true),b2=btn('Đóng',false);function close(){if(o.parentNode)o.parentNode.removeChild(o);}b2.onclick=close;
+  b1.onclick=function(){var m=String(iE.value||'').trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){msg.style.color='#7A1F1A';msg.textContent='Bạn nhập đúng địa chỉ email.';return;}
+    if(!iP.value){msg.style.color='#7A1F1A';msg.textContent='Bạn nhập mật khẩu hiện tại.';return;}
+    if(!u){msg.textContent='Bạn đăng nhập lại rồi thử.';return;}
+    b1.disabled=true;msg.style.color='#6B5530';msg.textContent='Đang gửi...';try{auth.languageCode='vi';}catch(e){}
+    u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,iP.value)).then(function(){return u.verifyBeforeUpdateEmail(m);}).then(function(){msg.style.color='#1E6B3A';msg.textContent='Đã gửi thư tới '+m+'. Bạn mở thư (xem cả mục Spam), bấm đường link xác nhận. Từ đó bạn đăng nhập bằng email này.';b1.disabled=false;}).catch(function(e){b1.disabled=false;msg.style.color='#7A1F1A';var cd=String((e&&e.code)||'');msg.textContent=cd.indexOf('email-already-in-use')>=0?'Email này đã gắn với tài khoản khác.':cd.indexOf('invalid-email')>=0?'Email chưa đúng.':msgOf(e);});};
+  c.appendChild(b1);c.appendChild(b2);
+}
 function openChangePw(){
   var o=overlay(100005),c=card(o,420),pin=(ROLE==='member'||ROLE==='viewer');
   c.appendChild(el('div','font-weight:700;font-size:17px','Đổi '+(pin?'mã PIN':'mật khẩu')));
@@ -1678,6 +1718,7 @@ function openChangePw(){
     u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,i0.value)).then(function(){return u.updatePassword(n);}).then(function(){msg.style.color='#1E6B3A';msg.textContent='Đã đổi xong.';setTimeout(close,1200);}).catch(function(er){b1.disabled=false;msg.style.color='#7A1F1A';msg.textContent=msgOf(er);});
   };
   c.appendChild(b1);c.appendChild(b2);
+  var lk=el('button','display:block;margin-top:12px;border:0;background:none;color:#1F5FBF;text-decoration:underline;font-size:13px;cursor:pointer','Gắn email để lấy lại mật khẩu khi quên');lk.type='button';lk.onclick=function(){close();openRecoveryEmail();};c.appendChild(lk);
 }
 function openChiCreate(done){
   var o=overlay(100006),c=card(o,440),chis=[];
@@ -1715,7 +1756,7 @@ function openAccounts(){
   var cl=btn('Đóng',false);cl.style.marginTop='12px';cl.onclick=function(){if(o.parentNode)o.parentNode.removeChild(o);refreshPending();};c.appendChild(cl);
   function load(){db.collection('users').get().then(function(s){var rows=[];s.forEach(function(d){var v=d.data()||{};v._id=d.id;rows.push(v);});draw(rows);}).catch(function(er){body.textContent=msgOf(er);});}
   function setRole(id,role){db.collection('users').doc(id).update({role:role}).then(load).catch(function(er){note(msgOf(er));});}
-  function removeAcc(v){var b=db.batch();b.delete(db.collection('users').doc(v._id));if(v.personId)b.delete(db.collection('claims').doc(v.personId));b.commit().then(function(){delId=null;note('Đã xóa. Nếu người này muốn dùng lại đúng tên đăng nhập cũ, bạn xóa tên đó trong Firebase > Authentication.');load();}).catch(function(er){note(msgOf(er));});}
+  function removeAcc(v,msgTxt){var b=db.batch();b.delete(db.collection('users').doc(v._id));if(v.personId)b.delete(db.collection('claims').doc(v.personId));b.commit().then(function(){delId=null;note(msgTxt||'Đã xóa. Nếu người này muốn dùng lại đúng tên đăng nhập cũ, bạn xóa tên đó trong Firebase > Authentication.');load();}).catch(function(er){note(msgOf(er));});}
   function draw(rows){
     body.innerHTML='';
     rows.sort(function(a,b){var ra=a.role==='viewer'?0:a.role==='member'?1:2,rb=b.role==='viewer'?0:b.role==='member'?1:2;return ra-rb;});
@@ -1730,6 +1771,7 @@ function openAccounts(){
         var cw=el('div','display:flex;align-items:center;gap:6px;font-size:12px;color:#6B5530');cw.appendChild(document.createTextNode('Nhánh:'));cw.appendChild(cs);row.appendChild(cw);}
       if(v.role==='viewer'){var a=btn('Duyệt',true);a.onclick=function(){setRole(v._id,'member');};row.appendChild(a);}
       if(v.role==='member'){var a2=btn('Thu hồi quyền sửa',false);a2.onclick=function(){setRole(v._id,'viewer');};row.appendChild(a2);}
+      if(v.role!=='admin'){var rs=btn(delId==='r'+v._id?'Bấm lại để đặt lại':'Quên PIN: đặt lại',false);rs.onclick=function(){if(delId==='r'+v._id)removeAcc(v,'Đã đặt lại tài khoản của '+(v.name||v.username)+'. Bạn bảo người đó bấm "Tạo tài khoản" và đặt tên đăng nhập MỚI (ví dụ thêm số 2) cùng mã PIN mới. Với thành viên, bạn bấm Duyệt lại sau khi họ tạo xong.');else{delId='r'+v._id;draw(rows);}};row.appendChild(rs);}
       if(v.role!=='admin'){var d2=btn(delId===v._id?'Bấm lại để xóa':'Xóa tài khoản',false);d2.style.color='#7A1F1A';d2.onclick=function(){if(delId===v._id)removeAcc(v);else{delId=v._id;draw(rows);}};row.appendChild(d2);}
       body.appendChild(row);
     });
