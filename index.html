@@ -480,7 +480,7 @@ function renderPanel(){
     '<div class="acts"><button class="btn primary" data-act="edit" '+(ed?'':'disabled')+'>Sửa hồ sơ</button><button class="btn" data-act="addkid" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm con</button><button class="btn" data-act="addsp" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm '+(p.gender==='M'?'vợ':'chồng')+'</button>'+
     '<button class="btn danger" data-act="del" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.pending===true&&p.addedBy===window.__GP_ME&&!(p.spouses||[]).length))&&!kids.length?'':'disabled')+'>'+(S.confirm==='del:'+p.id?'Bấm lại để xóa':'Xóa')+'</button><button class="btn" data-act="kin">Xưng hô</button><button class="btn" data-act="printp" '+(canPrintProfile(p.id)?'':'disabled title="Bạn không có quyền in hồ sơ này"')+'>In hồ sơ</button></div>'+
     (ed?(r.id==='m'?'<p class="note">Bạn sửa được tên, ngày sinh, ngày mất, tiểu sử và ảnh. Quan hệ gia đình (cha mẹ, vợ chồng, thứ tự) do trưởng tộc chỉnh.'+(p.id===window.__GP_ME?' Bạn bấm "+ Thêm vợ/chồng" hoặc "+ Thêm con" để thêm người nhà của mình, trưởng tộc sẽ xác nhận sau.':'')+'</p>':kids.length?'<p class="note">Chỉ xóa được người chưa có con trong cây.</p>':'<p class="note">Mọi thay đổi được ghi vào Lịch sử và hoàn tác được.</p>'):
-      '<p class="note warn">'+(r.id==='c'&&!p.locked?'Bạn chỉ sửa được người thuộc nhánh "'+esc(window.__GP_CHI||'')+'".':r.id==='m'&&!p.locked?'Bạn chỉ sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà.':p.locked&&r.id!=='v'?'Hồ sơ này đã được quản trị khóa chỉnh sửa. Cần quản trị mở khóa thì mới sửa được.':'Vai trò “'+esc(r.label)+'” chỉ được xem, không được sửa.')+'</p>');
+      '<p class="note warn">'+(r.id==='c'&&!p.locked?'Bạn chỉ sửa được người thuộc nhánh "'+esc(window.__GP_CHI||'')+'".':r.id==='m'&&!p.locked?'Bạn chỉ sửa được hồ sơ của mình, vợ hoặc chồng, con, cha mẹ và ông bà.':p.locked&&r.id!=='v'?'Hồ sơ này đã được quản trị khóa chỉnh sửa. Cần quản trị mở khóa thì mới sửa được.':'Vai trò “'+esc(r.label)+'” chỉ được xem, không được sửa.')+'</p>');
 }
 function renderHistory(b){
   if(!S.history.length){b.innerHTML='<div class="empty"><h2>Chưa có thay đổi nào</h2>Mỗi lần thêm, sửa hay xóa sẽ hiện ở đây kèm nút hoàn tác.</div>';return;}
@@ -1623,6 +1623,7 @@ function computeEditors(people){
     if(!people[p.father]&&!people[p.mother])(p.spouses||[]).forEach(function(sp){if(people[sp])anc(sp,seen);});
     Object.keys(seen).forEach(function(t){(res[t]=res[t]||[]).push(m);});
   });
+  Object.keys(people).forEach(function(c){var q=people[c];[q.father,q.mother].forEach(function(par){if(par&&people[par]){res[c]=res[c]||[];if(res[c].indexOf(par)<0)res[c].push(par);}});});
   Object.keys(people).forEach(function(t){var a=people[t].addedBy;if(a&&people[a]){res[t]=res[t]||[];if(res[t].indexOf(a)<0)res[t].push(a);}});
   Object.keys(res).forEach(function(k){res[k].sort();});
   return res;
@@ -2021,7 +2022,7 @@ function assemble(x){
   var st=el('style',null,'#resetDemo{display:none!important}');document.head.appendChild(st);
   var bn=document.querySelector('.banner');
   if(bn&&window.__GP_GUEST){bn.innerHTML='<b>Chế độ khách.</b> Bạn chỉ thấy tên và quan hệ gia đình. <span id="gpSync" style="margin-left:8px"></span>';}
-  else if(bn){bn.innerHTML='<b>Đã đăng nhập.</b> Dữ liệu lưu trên máy chủ chung. '+(ADMIN?'Bạn có quyền quản trị.':ISCHI?'Bạn là trưởng chi "'+MYCHI+'": bạn thêm, sửa, xóa được người thuộc nhánh này.':ROLE==='member'?'Tài khoản đã được duyệt: bạn sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà, và thêm con của mình.':'Bạn đang ở quyền chỉ xem. Khi trưởng tộc duyệt, bạn sẽ được sửa hồ sơ của mình và người nhà.')+' <span id="gpSync" style="margin-left:8px"></span>';
+  else if(bn){bn.innerHTML='<b>Đã đăng nhập.</b> Dữ liệu lưu trên máy chủ chung. '+(ADMIN?'Bạn có quyền quản trị.':ISCHI?'Bạn là trưởng chi "'+MYCHI+'": bạn thêm, sửa, xóa được người thuộc nhánh này.':ROLE==='member'?'Tài khoản đã được duyệt: bạn sửa được hồ sơ của mình, vợ hoặc chồng, con, cha mẹ và ông bà, và thêm con của mình.':'Bạn đang ở quyền chỉ xem. Khi trưởng tộc duyệt, bạn sẽ được sửa hồ sơ của mình và người nhà.')+' <span id="gpSync" style="margin-left:8px"></span>';
     var pwb=btn('Đổi '+((ROLE==='member'||ROLE==='viewer')?'mã PIN':'mật khẩu'),false);pwb.style.padding='2px 8px';pwb.style.fontSize='12px';pwb.onclick=openChangePw;bn.appendChild(pwb);
     if(ADMIN){var ib=btn('Nhập bản sao lưu cũ',false);ib.style.padding='2px 8px';ib.style.fontSize='12px';ib.onclick=openImport;bn.appendChild(ib);
       pendingBtn=btn('Tài khoản',false);pendingBtn.style.padding='2px 8px';pendingBtn.style.fontSize='12px';pendingBtn.onclick=openAccounts;bn.appendChild(pendingBtn);
