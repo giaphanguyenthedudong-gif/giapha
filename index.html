@@ -133,6 +133,20 @@ label.f input,label.f select,label.f textarea{color:var(--ink);font-size:14px;wi
   aside.panel.open{transform:none}
   .pclose{display:block;position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;color:var(--muted);z-index:2}
   .fgrid{grid-template-columns:1fr}
+  .banner{font-size:11px;line-height:1.4;padding-block:4px}
+  header.top{flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-block:6px;-webkit-overflow-scrolling:touch}
+  header.top .brand{flex:0 0 auto;max-width:62vw}header.top .brand svg{display:none}
+  header.top h1{font-size:14px}.brand .sub{display:none}
+  header.top .btn,header.top .meta,header.top .role{flex:0 0 auto;white-space:nowrap}
+  header.top .btn{padding:5px 9px;font-size:13px}
+  header.top .grow{display:none}
+  .toolbar{gap:6px 8px;padding-block:6px}
+  .search{flex:1 1 100%;max-width:none}
+  .zoom{flex-wrap:wrap;gap:4px}.zoom .btn{padding:5px 8px;font-size:12.5px;white-space:nowrap}
+  .seg button{padding:5px 9px}
+  .chips{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .chips>*{flex:0 0 auto;white-space:nowrap}
+  .viewport{min-height:58vh}
 }
 .card .lk{position:absolute;right:50px;top:3px;font-size:10px}
 .card .exp{position:absolute;right:6px;bottom:4px;font-size:10.5px;line-height:1.5;border:1px solid var(--line);border-radius:99px;padding:0 6px;background:var(--bg);color:var(--muted)}
@@ -243,10 +257,9 @@ function isAlive(p){return p.alive!==false&&!p.death&&!p.deathLunar&&!p.gio;}
 function pd(s){var m=String(s||'').split('-');return {y:+m[0]||0,m:+m[1]||0,d:+m[2]||0};}
 function ageAt(b,e){var t=new Date(),B=pd(b),E=e?pd(e):{y:t.getFullYear(),m:t.getMonth()+1,d:t.getDate()};if(!B.y||!E.y)return null;var a=E.y-B.y;if(B.m&&E.m&&(E.m<B.m||(E.m===B.m&&B.d&&E.d&&E.d<B.d)))a--;return a<0?null:a;}
 function statusHTML(p){
-  if(isAlive(p)){var a=ageAt(p.birth,'');return '<span style="color:var(--ok);font-weight:700" aria-label="Còn sống">✓</span> '+(a===null?'Còn sống <small style="color:var(--muted)">(chưa ghi năm sinh)</small>':a+' tuổi');}
+  if(isAlive(p)){var a=ageAt(p.birth,'');return a===null?'Còn sống':a+' tuổi';}
   var a2=ageAt(p.birth,p.death);
-  if(a2===null)return 'Đã mất <small style="color:var(--muted)">(chưa đủ năm sinh, năm mất để tính tuổi)</small>';
-  return (a2>=60?'Hưởng thọ ':'Hưởng dương ')+a2+' tuổi';
+  return a2===null?'Đã mất':'Đã mất, '+(a2>=60?'hưởng thọ ':'hưởng dương ')+a2+' tuổi';
 }
 function life(p){var al=isAlive(p);if(!p.birth&&!p.death&&al)return 'Chưa ghi năm';return (yr(p.birth)||'?')+(al?' –':(p.death?' – '+yr(p.death):' – ?'));}
 function chiCls(c){var x=CHI.filter(function(k){return k.id===c;})[0];return x?x.cls:'c0';}
@@ -835,7 +848,7 @@ function printBook(){
     var a=ageAt(p.birth,al?'':p.death);
     return '<div class="bk-e"><div class="bk-h">'+(window.__bkTh&&window.__bkTh[id]?'<img src="'+window.__bkTh[id]+'" alt="">':'')+'<div><div class="bk-n">'+esc(p.name)+(p.alias?' <i>('+esc(p.alias)+')</i>':'')+'</div><div class="bk-m">Đời '+gen[id]+' · '+(p.gender==='M'?'Nam':'Nữ')+' · '+esc(p.chi||'')+(p.order&&(p.father||p.mother)?' · Con thứ '+esc(p.order):'')+'</div></div></div>'+
       row('Ngày sinh',p.birth?fmtDate(p.birth):'')+
-      row('Tình trạng',al?'Còn sống'+(a!==null?' ('+a+' tuổi)':''):'Đã mất'+(a!==null?', hưởng '+(a>=60?'thọ ':'dương ')+a+' tuổi':''))+
+      row('Tình trạng',al?(a!==null?a+' tuổi':'Còn sống'):'Đã mất'+(a!==null?', hưởng '+(a>=60?'thọ ':'dương ')+a+' tuổi':''))+
       (al?'':row('Ngày mất (dương lịch)',p.death?fmtDate(p.death):'')+row('Ngày mất (âm lịch)',esc(p.deathLunar||''))+row('Ngày giỗ',esc(p.gio||'')))+
       row('Cha',nm(p.father))+row('Mẹ',nm(p.mother))+row(p.gender==='M'?'Vợ':'Chồng',sp.join(', '))+row('Con',ks.join(', '))+
       (p.note?'<div class="bk-t">'+esc(p.note)+'</div>':'')+'</div>';
@@ -915,7 +928,7 @@ function printProfile(id){
   var html='<div class="pf"><div class="pf-top">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="">':'<div class="pf-av">'+esc(initialOf(p.name))+'</div>')+
     '<div><div class="pf-k">HỒ SƠ CÁ NHÂN · GIA PHẢ HỌ NGUYỄN THẾ – DU ĐỒNG – NHO LÂM</div><h1>'+esc(p.name)+'</h1>'+(p.alias?'<div class="pf-a">('+esc(p.alias)+')</div>':'')+'<div class="pf-m">Đời thứ '+g+' · '+(p.gender==='M'?'Nam':'Nữ')+' · '+esc(p.chi||'')+'</div></div></div>'+
     '<table>'+row('Ngày sinh',p.birth?fmtDate(p.birth):'')+
-    row('Tình trạng',al?'Còn sống'+(a!==null?' ('+a+' tuổi)':''):'Đã mất'+(a!==null?', hưởng '+(a>=60?'thọ ':'dương ')+a+' tuổi':''))+
+    row('Tình trạng',al?(a!==null?a+' tuổi':'Còn sống'):'Đã mất'+(a!==null?', hưởng '+(a>=60?'thọ ':'dương ')+a+' tuổi':''))+
     (al?'':row('Ngày mất (dương lịch)',p.death?fmtDate(p.death):'')+row('Ngày mất (âm lịch)',esc(p.deathLunar||''))+row('Ngày giỗ',esc(p.gio||'')))+
     row('Thứ bậc',p.order&&(p.father||p.mother)?'Con thứ '+esc(p.order):'')+row('Cha',nm(p.father))+row('Mẹ',nm(p.mother))+
     row(p.gender==='M'?'Vợ':'Chồng',sp.join(', '))+row('Con',ks.join(', '))+row('Anh chị em',sib.join(', '))+'</table>'+
