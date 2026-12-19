@@ -501,7 +501,7 @@ function openForm(mode,pid,pre){
     '<label class="f full">Tiểu sử<textarea id="fNote" rows="7" placeholder="Quê quán, thời gian về lập nghiệp, công đức với dòng họ, các sự kiện đáng nhớ. Nếu là con nuôi thì ghi rõ tại đây…">'+esc(p.note)+'</textarea></label></div>'+
     '<div class="err" id="ferr" role="alert"></div><div class="mact"><button type="button" class="btn" id="fCancel">Hủy</button><button type="submit" class="btn primary">Lưu</button></div></form></div>';
   $('modalRoot').innerHTML=html;$('fName').focus();formPhoto=p.photo||'';
-  $('fName').addEventListener('blur',function(){this.value=titleCase(this.value);});
+  $('fName').addEventListener('blur',function(){this.value=titleCase(this.value);});window.__liveCap($('fName'));
   if(role().id==='c'){var cs=$('fChi');if(cs){cs.value=window.__GP_CHI;cs.disabled=true;}}
   if(role().id==='m'){
     (mode==='edit'?['fGender','fChi','fFather','fMother','fOrder']:['fChi','fOrder']).forEach(function(i){var e=$(i);if(e)e.disabled=true;});
@@ -1376,6 +1376,9 @@ document.body.appendChild(bk);
 'use strict';
 var CFG={apiKey:'AIzaSyB98TzH9Um9ixVJwOb68wEZ8gwtFeLl_Dc',authDomain:'giapha-nguyenthe-dudong.firebaseapp.com',projectId:'giapha-nguyenthe-dudong',messagingSenderId:'223430407245',appId:'1:223430407245:web:e6c1db3164c3221168d804'};
 var DOMAIN='@giapha.example.com',K1='giapha-nguyenthe-v1',K2='giapha-nguyenthe-v1-extra',NL=String.fromCharCode(10);
+window.__liveCap=function(el){if(!el||el.__lc)return;el.__lc=1;try{el.setAttribute('autocapitalize','words');}catch(e){}
+  function fix(){var v=el.value,n=v.replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toLocaleUpperCase('vi');});if(n!==v){var p=el.selectionStart;el.value=n;try{el.setSelectionRange(p,p);}catch(e){}}}
+  el.addEventListener('input',function(e){if(e.isComposing)return;fix();});el.addEventListener('compositionend',function(){setTimeout(fix,0);});};
 var host=location.hostname||'';
 var CLOUD=host.slice(-10)==='.github.io'||location.search.indexOf('cloud=1')>=0;
 window.__GP_CLOUD=CLOUD;
@@ -1619,6 +1622,7 @@ function openRegister(){
       iK=inputRow(c,'Mã PIN 6 số (bạn tự đặt, nhớ kỹ)','password',''),
       iK2=inputRow(c,'Nhập lại mã PIN','password',''),
       iM=inputRow(c,'Email (không bắt buộc): để tự lấy lại mã PIN khi quên','email','');
+  window.__liveCap(iN);window.__liveCap(iP);
   iM.setAttribute('autocapitalize','none');
   c.appendChild(el('div','font-size:12px;color:#6B5530;margin:-4px 0 4px','Nếu nhập email, bạn sẽ nhận một thư xác nhận. Sau khi bấm link trong thư, bạn đăng nhập bằng email thay cho tên đăng nhập. Không nhập cũng được: quên PIN thì nhờ trưởng tộc đặt lại.'));
   iK.setAttribute('inputmode','numeric');iK.setAttribute('maxlength','6');iK.setAttribute('autocomplete','new-password');
@@ -1725,7 +1729,7 @@ function openChiCreate(done){
   try{chis=window.GP.CHI.map(function(x){return x.id;});}catch(e){}
   c.appendChild(el('div','font-weight:700;font-size:17px','Tạo tài khoản trưởng chi'));
   c.appendChild(el('div','color:#6B5530;font-size:13px;margin-top:4px','Trưởng chi thêm, sửa, xóa được người thuộc nhánh của mình. Bạn đặt mật khẩu rồi báo cho họ biết (nhắn riêng, không đăng lên nhóm chung).'));
-  var iN=inputRow(c,'Họ tên trưởng chi','text',''),iU=inputRow(c,'Tên đăng nhập (không dấu)','text','');
+  var iN=inputRow(c,'Họ tên trưởng chi','text',''),iU=inputRow(c,'Tên đăng nhập (không dấu)','text','');window.__liveCap(iN);
   c.appendChild(el('div','font-size:12px;color:#6B5530;margin-top:8px','Quản lý nhánh nào'));
   var sel=el('select','width:100%;box-sizing:border-box;padding:9px;margin:3px 0 2px;border:1px solid #D9C28A;border-radius:6px;font-size:16px;background:#FFFFFF;color:#2B211A');
   var ph=document.createElement('option');ph.value='';ph.textContent='— Chọn nhánh —';sel.appendChild(ph);
