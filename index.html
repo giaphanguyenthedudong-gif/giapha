@@ -252,7 +252,7 @@ function chiCls(c){var x=CHI.filter(function(k){return k.id===c;})[0];return x?x
 function clone(o){return o?JSON.parse(JSON.stringify(o)):null;}
 function role(){return ROLES.filter(function(r){return r.id===S.role;})[0];}
 function canEdit(chi){var r=role();return r.id!=='v';}
-function canEditPerson(p){var r=role();if(r.id==='admin')return true;if(r.id==='v')return false;return !p.locked;}
+function canEditPerson(p){var r=role();if(r.id==='admin')return true;if(r.id==='v')return false;if(r.id==='m')return !p.locked&&!!(window.__GP_ED&&window.__GP_ED[p.id]);return !p.locked;}
 
 /* ---------- quan hệ ---------- */
 function kidsOf(id){return Object.keys(P()).filter(function(k){return P()[k].father===id||P()[k].mother===id;});}
@@ -425,10 +425,10 @@ function renderPanel(){
     '<dt>'+(p.gender==='M'?'Vợ':'Chồng')+'</dt><dd>'+(spouses.length?spouses.map(function(s){return linkTo(s);}).join('<br>'):'—')+'</dd>'+
     '<dt>Con</dt><dd>'+(kids.length?kids.map(function(k){return linkTo(k);}).join('<br>'):'—')+'</dd>'+
     '<dt>Tiểu sử</dt><dd style="white-space:pre-wrap">'+(p.note?esc(p.note):'—')+'</dd></dl>'+
-    '<div class="acts"><button class="btn primary" data-act="edit" '+(ed?'':'disabled')+'>Sửa hồ sơ</button><button class="btn" data-act="addkid" '+(ed?'':'disabled')+'>+ Thêm con</button><button class="btn" data-act="addsp" '+(ed?'':'disabled')+'>+ Thêm '+(p.gender==='M'?'vợ':'chồng')+'</button>'+
-    '<button class="btn danger" data-act="del" '+(ed&&!kids.length?'':'disabled')+'>'+(S.confirm==='del:'+p.id?'Bấm lại để xóa':'Xóa')+'</button></div>'+
-    (ed?(kids.length?'<p class="note">Chỉ xóa được người chưa có con trong cây.</p>':'<p class="note">Mọi thay đổi được ghi vào Lịch sử và hoàn tác được.</p>'):
-      '<p class="note warn">'+(p.locked&&r.id!=='v'?'Hồ sơ này đã được quản trị khóa chỉnh sửa. Cần quản trị mở khóa thì mới sửa được.':'Vai trò “'+esc(r.label)+'” chỉ được xem, không được sửa.')+'</p>');
+    '<div class="acts"><button class="btn primary" data-act="edit" '+(ed?'':'disabled')+'>Sửa hồ sơ</button><button class="btn" data-act="addkid" '+(ed&&r.id==='admin'?'':'disabled')+'>+ Thêm con</button><button class="btn" data-act="addsp" '+(ed&&r.id==='admin'?'':'disabled')+'>+ Thêm '+(p.gender==='M'?'vợ':'chồng')+'</button>'+
+    '<button class="btn danger" data-act="del" '+(ed&&r.id==='admin'&&!kids.length?'':'disabled')+'>'+(S.confirm==='del:'+p.id?'Bấm lại để xóa':'Xóa')+'</button></div>'+
+    (ed?(r.id==='m'?'<p class="note">Bạn sửa được tên, ngày sinh, ngày mất, tiểu sử và ảnh. Quan hệ gia đình (cha mẹ, vợ chồng, thứ tự) do trưởng tộc chỉnh.</p>':kids.length?'<p class="note">Chỉ xóa được người chưa có con trong cây.</p>':'<p class="note">Mọi thay đổi được ghi vào Lịch sử và hoàn tác được.</p>'):
+      '<p class="note warn">'+(r.id==='m'&&!p.locked?'Bạn chỉ sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà.':p.locked&&r.id!=='v'?'Hồ sơ này đã được quản trị khóa chỉnh sửa. Cần quản trị mở khóa thì mới sửa được.':'Vai trò “'+esc(r.label)+'” chỉ được xem, không được sửa.')+'</p>');
 }
 function renderHistory(b){
   if(!S.history.length){b.innerHTML='<div class="empty"><h2>Chưa có thay đổi nào</h2>Mỗi lần thêm, sửa hay xóa sẽ hiện ở đây kèm nút hoàn tác.</div>';return;}
@@ -449,7 +449,7 @@ function commit(text,changes,isUndo,undoOf){
   save();refresh();
 }
 function canUndo(h){
-  var r=role();if(r.id==='admin')return true;if(r.id==='v')return false;
+  var r=role();if(r.id==='admin')return true;if(r.id!=='admin')return false;
   return h.changes.every(function(c){var cur=P()[c.id];if((cur&&cur.locked)||(c.before&&c.before.locked)||(c.after&&c.after.locked))return false;return true;});
 }
 function doUndo(h){
@@ -487,6 +487,7 @@ function openForm(mode,pid,pre){
     '<label class="f full">Tiểu sử<textarea id="fNote" rows="7" placeholder="Quê quán, thời gian về lập nghiệp, công đức với dòng họ, các sự kiện đáng nhớ. Nếu là con nuôi thì ghi rõ tại đây…">'+esc(p.note)+'</textarea></label></div>'+
     '<div class="err" id="ferr" role="alert"></div><div class="mact"><button type="button" class="btn" id="fCancel">Hủy</button><button type="submit" class="btn primary">Lưu</button></div></form></div>';
   $('modalRoot').innerHTML=html;$('fName').focus();formPhoto=p.photo||'';
+  if(role().id==='m'){['fGender','fChi','fFather','fMother','fOrder'].forEach(function(i){var e=$(i);if(e)e.disabled=true;});[].forEach.call($('fSp').querySelectorAll('input'),function(e){e.disabled=true;});}
   $('fPhotoFile').onchange=function(){var f=this.files&&this.files[0];if(!f)return;readPhoto(f,function(u){if(!u){$('ferr').textContent='Không đọc được ảnh này, bạn thử ảnh khác (JPG hoặc PNG).';return;}formPhoto=u;$('fPhotoPrev').innerHTML='<img src="'+u+'" alt="">';$('ferr').textContent='';});};
   var pz=$('fPhotoPrev');pz.addEventListener('dragover',function(e){e.preventDefault();});pz.addEventListener('drop',function(e){e.preventDefault();var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||!/^image\//.test(f.type))return;readPhoto(f,function(u){if(!u)return;formPhoto=u;pz.innerHTML='<img src="'+u+'" alt="">';});});
   $('fPhotoDel').onclick=function(){formPhoto='';$('fPhotoPrev').textContent=initialOf($('fName').value||p.name);};
@@ -622,12 +623,14 @@ function submitForm(mode,old){
   else if(d.order&&!/^[1-9]\d{0,2}$/.test(d.order))err='Thứ tự nhập một số như 1, 2, 3.';
   else if((d.birth&&!re.test(d.birth))||(d.death&&!re.test(d.death)))err='Ngày nhập theo dạng 1950, 1950-03 hoặc 1950-03-14.';
   else if(d.birth&&d.death&&d.death<d.birth)err='Ngày mất không thể trước ngày sinh.';
+  else if(role().id==='m'&&mode!=='edit')err='Bạn không được thêm người mới.';
   else if(!canEdit(d.chi))err='Vai trò hiện tại không được sửa.';
   else if(mode==='edit'&&P()[old.id]&&!canEditPerson(P()[old.id]))err='Hồ sơ này đã bị quản trị khóa chỉnh sửa.';
   if(err){$('ferr').textContent=err;return;}
   var id=mode==='edit'?old.id:'p'+(1+Math.max.apply(null,[0].concat(Object.keys(P()).map(function(k){return +k.slice(1)||0;}))));
-  if(!d.order){var okey=d.father||d.mother;if(okey){var mx=0;Object.keys(P()).forEach(function(k){var q=P()[k];if(k!==id&&(q.father===okey||q.mother===okey))mx=Math.max(mx,+q.order||0);});d.order=String(mx+1);}}
+  if(!d.order&&role().id!=='m'){var okey=d.father||d.mother;if(okey){var mx=0;Object.keys(P()).forEach(function(k){var q=P()[k];if(k!==id&&(q.father===okey||q.mother===okey))mx=Math.max(mx,+q.order||0);});d.order=String(mx+1);}}
   var after=Object.assign({},d,{id:id,spouses:sp});
+  if(role().id==='m'){var og=P()[id]||{};after=Object.assign({},og);['name','alias','birth','alive','death','deathLunar','gio','note','photo'].forEach(function(k){after[k]=d[k];});after.id=id;sp=(og.spouses||[]).slice();}
   var changes=[],touched={};
   changes.push({id:id,before:mode==='edit'?clone(P()[id]):null,after:after});touched[id]=1;
   var oldSp=mode==='edit'?(P()[id].spouses||[]):[];
@@ -659,7 +662,7 @@ function renderChips(){
 function updateUndoBtn(){var h=S.history.filter(function(x){return !x.undone&&!x.isUndo;})[0];$('undoLast').disabled=!(h&&canUndo(h));}
 function renderRoles(){
   $('role').innerHTML=ROLES.map(function(r){return '<option value="'+r.id+'"'+(r.id===S.role?' selected':'')+'>'+r.label+'</option>';}).join('');
-  $('addPerson').disabled=S.role==='v';$('importBtn').disabled=S.role!=='admin';
+  $('addPerson').disabled=S.role!=='admin';$('importBtn').disabled=S.role!=='admin';
 }
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-id],[data-go],[data-act],[data-undo],[data-chi],[data-dinh],#resetDemo,[data-res],[data-zoom],[data-side]');if(!t)return;
@@ -1027,7 +1030,7 @@ if(!CLOUD){
 if(typeof firebase==='undefined'||!firebase.firestore||!firebase.auth){fatal('Không tải được thư viện Firebase. Bạn kiểm tra mạng rồi tải lại trang (F5).');return;}
 firebase.initializeApp(CFG);
 var auth=firebase.auth(),db=firebase.firestore();
-var ADMIN=false,ROLE='',registering=false,booted=false,MEM={},synced={people:{},hist:{},events:{},intro:null,registry:{}},timers={},running=false,again={},loginEl=null;
+var ADMIN=false,ROLE='',ME='',EDS={},registering=false,booted=false,MEM={},synced={people:{},hist:{},events:{},intro:null,registry:{}},timers={},running=false,again={},loginEl=null;
 
 function showLogin(msg){
   if(loginEl){var e0=loginEl.querySelector('[data-e]');if(e0)e0.textContent=msg||'';var b0=loginEl.querySelector('button');if(b0)b0.disabled=false;return;}
@@ -1056,15 +1059,33 @@ function setSync(state,m){var s=$('gpSync');if(!s)return;
 function commitOps(ops){var i=0;function next(){if(i>=ops.length)return Promise.resolve();var b=db.batch(),n=0,o;while(i<ops.length&&n<400){o=ops[i++];if(o.del)b.delete(o.ref);else b.set(o.ref,o.data);n++;}return b.commit().then(next);}return next();}
 function plainCopy(v){return JSON.parse(JSON.stringify(v));}
 
+function computeEditors(people){
+  var res={};
+  function anc(id,seen){var p=people[id];if(!p)return;[p.father,p.mother].forEach(function(a){if(a&&people[a]&&!seen[a]){seen[a]=1;anc(a,seen);}});}
+  Object.keys(people).forEach(function(m){
+    var seen={},p=people[m];seen[m]=1;
+    (p.spouses||[]).forEach(function(sp){if(people[sp])seen[sp]=1;});
+    anc(m,seen);
+    if(!people[p.father]&&!people[p.mother])(p.spouses||[]).forEach(function(sp){if(people[sp])anc(sp,seen);});
+    Object.keys(seen).forEach(function(t){(res[t]=res[t]||[]).push(m);});
+  });
+  Object.keys(res).forEach(function(k){res[k].sort();});
+  return res;
+}
+function docOf(id,person){var d=plainCopy(person);if(EDS[id]&&EDS[id].length)d.editors=EDS[id];return d;}
 function pushMain(){
   var d;try{d=JSON.parse(MEM[K1]||'null');}catch(e){d=null;}
   if(!d||!d.people)return Promise.resolve();
   var people=d.people,hist=(d.history||[]).slice(0,300),ids=Object.keys(people),ops=[],ns={people:{},hist:{}},big=0;
-  var gone=Object.keys(synced.people).filter(function(id){return !people[id];});
-  if(!ids.length||gone.length>3){setSync('err','Đã chặn xóa nhiều người cùng lúc. Bạn tải lại trang (F5).');return Promise.resolve();}
-  ids.forEach(function(id){var j=canon(people[id]);if(synced.people[id]!==j){if(j.length>900000){big++;return;}ops.push({ref:db.collection('people').doc(id),data:plainCopy(people[id])});ns.people[id]=j;}});
+  if(ADMIN)EDS=computeEditors(people);
+  var gone=ADMIN?Object.keys(synced.people).filter(function(id){return !people[id];}):[];
+  if(ADMIN&&(!ids.length||gone.length>3)){setSync('err','Đã chặn xóa nhiều người cùng lúc. Bạn tải lại trang (F5).');return Promise.resolve();}
+  ids.forEach(function(id){
+    if(!ADMIN&&!(window.__GP_ED&&window.__GP_ED[id]))return;
+    var doc=docOf(id,people[id]),j=canon(doc);
+    if(synced.people[id]!==j){if(j.length>900000){big++;return;}ops.push({ref:db.collection('people').doc(id),data:doc});ns.people[id]=j;}});
   gone.forEach(function(id){ops.push({del:1,ref:db.collection('people').doc(id)});ns.people[id]=null;});
-  hist.forEach(function(h){if(!h||!h.id)return;var j=canon(h);if(synced.hist[h.id]!==j){if(j.length>900000)return;ops.push({ref:db.collection('history').doc(h.id),data:plainCopy(h)});ns.hist[h.id]=j;}});
+  hist.forEach(function(h){if(!h||!h.id)return;if(!ADMIN&&synced.hist[h.id]!==undefined)return;var j=canon(h);if(synced.hist[h.id]!==j){if(j.length>900000)return;ops.push({ref:db.collection('history').doc(h.id),data:plainCopy(h)});ns.hist[h.id]=j;}});
   if(big)note('Có hồ sơ quá nặng (ảnh lớn), chưa lưu được. Bạn đổi ảnh nhỏ hơn.');
   if(!ops.length)return Promise.resolve();
   return commitOps(ops).then(function(){
@@ -1089,7 +1110,7 @@ function run(which){
   running=true;
   (which==='main'?pushMain():pushExtra()).then(function(){setSync('ok');}).catch(function(er){setSync('err',msgOf(er));}).then(function(){running=false;Object.keys(again).forEach(function(k){if(again[k]){again[k]=0;queue(k);}});});
 }
-function queue(which){if(!ADMIN)return;setSync('wait');clearTimeout(timers[which]);timers[which]=setTimeout(function(){run(which);},600);}
+function queue(which){if(!(ADMIN||(ROLE==='member'&&which==='main')))return;setSync('wait');clearTimeout(timers[which]);timers[which]=setTimeout(function(){run(which);},600);}
 
 function doImport(txt,msg){
   var o,m=null,ex=null;
@@ -1236,9 +1257,10 @@ function openAccounts(){
 
 function tsOf(id){return Number(String(id).slice(1,14))||0;}
 function assemble(x){
-  ROLE=String(x.prof.role||'');ADMIN=(ROLE==='admin');
+  ROLE=String(x.prof.role||'');ADMIN=(ROLE==='admin');ME=String(x.prof.personId||'');
   var people={},hist=[],evs=[],intro='',n=0;
-  x.people.forEach(function(d){var v=d.data();people[d.id]=v;synced.people[d.id]=canon(v);n++;});
+  x.people.forEach(function(d){var v=d.data();synced.people[d.id]=canon(v);if(v.editors){EDS[d.id]=v.editors;delete v.editors;}people[d.id]=v;n++;});
+  window.__GP_ED={};if(ME)Object.keys(EDS).forEach(function(id){if(EDS[id].indexOf(ME)>=0)window.__GP_ED[id]=1;});
   x.hist.forEach(function(d){var v=d.data();hist.push(v);synced.hist[d.id]=canon(v);});
   hist.sort(function(a,b){return tsOf(b.id)-tsOf(a.id);});hist=hist.slice(0,300);
   x.events.forEach(function(d){var v=d.data();evs.push(v);synced.events[d.id]=canon(v);});
@@ -1246,7 +1268,7 @@ function assemble(x){
   synced.intro=intro;
   if(x.reg){x.reg.forEach(function(d){synced.registry[d.id]=(d.data()||{}).pid;});}
   MEM[K1]=n?JSON.stringify({people:people,history:hist}):null;
-  MEM[K2]=JSON.stringify({intro:intro,events:evs,role:ADMIN?'admin':'v',logged:true,name:String(x.prof.name||x.prof.username||'')});
+  MEM[K2]=JSON.stringify({intro:intro,events:evs,role:ADMIN?'admin':ROLE==='member'?'m':'v',logged:true,name:String(x.prof.name||x.prof.username||'')});
   var gi=Storage.prototype.getItem,si=Storage.prototype.setItem;
   Storage.prototype.getItem=function(k){if(k===K1||k===K2)return Object.prototype.hasOwnProperty.call(MEM,k)?MEM[k]:null;return gi.apply(this,arguments);};
   Storage.prototype.setItem=function(k,v){if(k===K1){MEM[k]=v;queue('main');return;}if(k===K2){MEM[k]=v;queue('extra');return;}return si.apply(this,arguments);};
@@ -1254,10 +1276,10 @@ function assemble(x){
   try{window.__startMain();window.__startExtra();}catch(e){fatal('Lỗi khởi động: '+(e&&e.message));return;}
   var st=el('style',null,'#resetDemo{display:none!important}');document.head.appendChild(st);
   var bn=document.querySelector('.banner');
-  if(bn){bn.innerHTML='<b>Đã đăng nhập.</b> Dữ liệu lưu trên máy chủ chung. '+(ADMIN?'Bạn có quyền quản trị.':ROLE==='member'?'Tài khoản đã được duyệt. Chức năng tự sửa hồ sơ sẽ mở ở bản cập nhật sau.':'Bạn đang ở quyền chỉ xem. Khi trưởng tộc duyệt, bạn sẽ được sửa hồ sơ của mình và người nhà.')+' <span id="gpSync" style="margin-left:8px"></span>';
+  if(bn){bn.innerHTML='<b>Đã đăng nhập.</b> Dữ liệu lưu trên máy chủ chung. '+(ADMIN?'Bạn có quyền quản trị.':ROLE==='member'?'Tài khoản đã được duyệt: bạn sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà.':'Bạn đang ở quyền chỉ xem. Khi trưởng tộc duyệt, bạn sẽ được sửa hồ sơ của mình và người nhà.')+' <span id="gpSync" style="margin-left:8px"></span>';
     if(ADMIN){var ib=btn('Nhập bản sao lưu cũ',false);ib.style.padding='2px 8px';ib.style.fontSize='12px';ib.onclick=openImport;bn.appendChild(ib);
       pendingBtn=btn('Tài khoản',false);pendingBtn.style.padding='2px 8px';pendingBtn.style.fontSize='12px';pendingBtn.onclick=openAccounts;bn.appendChild(pendingBtn);
-      refreshPending();syncRegistry();}}
+      refreshPending();syncRegistry();queue('main');}}
   setSync('ok');
   document.addEventListener('click',function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-a=logout]');if(t){e.stopImmediatePropagation();e.preventDefault();auth.signOut().then(function(){location.reload();});}},true);
 }
