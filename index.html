@@ -158,7 +158,7 @@ button.avatar{cursor:zoom-in}
   <div class="toolbar gutter">
     <div class="search"><input type="text" id="q" placeholder="Tìm tên, tên húy, tên tự…" autocomplete="off" aria-label="Tìm kiếm"><div class="results" id="results" hidden=""></div></div>
     <div class="seg" role="group" aria-label="Hướng cây"><button id="oV" aria-pressed="true">Cây dọc</button><button id="oH" aria-pressed="false">Cây ngang</button></div>
-    <div class="zoom"><button class="btn" id="zOut" aria-label="Thu nhỏ">−</button><span id="zLbl" style="min-width:42px;text-align:center">100%</span><button class="btn" id="zIn" aria-label="Phóng to">+</button><button class="btn" id="zFit">Vừa khung</button><button class="btn" id="expPng">Tải ảnh</button><button class="btn" id="expPdf">In / PDF</button></div>
+    <div class="zoom"><button class="btn" id="zOut" aria-label="Thu nhỏ">−</button><span id="zLbl" style="min-width:42px;text-align:center">100%</span><button class="btn" id="zIn" aria-label="Phóng to">+</button><button class="btn" id="zFit">Vừa khung</button><button class="btn" id="expPng">Tải ảnh</button><button class="btn" id="expPdf">In / PDF</button><button class="btn" id="expBook">Xuất sách (PDF)</button></div>
     <div class="chips" id="chips"></div>
   </div>
   <div class="main">
@@ -799,6 +799,55 @@ function printTree(){
   window.addEventListener('afterprint',clean);setTimeout(clean,120000);
   if(img.complete)go();else img.onload=go;
 }
+function printBook(){
+  var pp=P(),ids=Object.keys(pp).filter(function(k){return pp[k].pending!==true;}),memo={};
+  if(!ids.length){toast('Chưa có dữ liệu để xuất');return;}
+  var gen={};ids.forEach(function(k){gen[k]=genOf(k,memo,{});});
+  var maxG=Math.max.apply(null,ids.map(function(k){return gen[k];}));
+  function nm(id){return pp[id]&&pp[id].pending!==true?esc(pp[id].name):'';}
+  function row(l,v){return v?'<div class="bk-r"><span>'+l+'</span><b>'+v+'</b></div>':'';}
+  function entry(id){
+    var p=pp[id],al=isAlive(p),sp=(p.spouses||[]).map(nm).filter(Boolean),ks=kidsOf(id).filter(function(k){return pp[k].pending!==true;}).sort(sortKids).map(function(k){return esc(pp[k].name);});
+    var a=ageAt(p.birth,al?'':p.death);
+    return '<div class="bk-e"><div class="bk-h">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="">':'')+'<div><div class="bk-n">'+esc(p.name)+(p.alias?' <i>('+esc(p.alias)+')</i>':'')+'</div><div class="bk-m">Đời '+gen[id]+' · '+(p.gender==='M'?'Nam':'Nữ')+' · '+esc(p.chi||'')+(p.order&&(p.father||p.mother)?' · Con thứ '+esc(p.order):'')+'</div></div></div>'+
+      row('Ngày sinh',p.birth?fmtDate(p.birth):'')+
+      row('Tình trạng',al?'Còn sống'+(a!==null?' ('+a+' tuổi)':''):'Đã mất'+(a!==null?', hưởng '+(a>=60?'thọ ':'dương ')+a+' tuổi':''))+
+      (al?'':row('Ngày mất (dương lịch)',p.death?fmtDate(p.death):'')+row('Ngày mất (âm lịch)',esc(p.deathLunar||''))+row('Ngày giỗ',esc(p.gio||'')))+
+      row('Cha',nm(p.father))+row('Mẹ',nm(p.mother))+row(p.gender==='M'?'Vợ':'Chồng',sp.join(', '))+row('Con',ks.join(', '))+
+      (p.note?'<div class="bk-t">'+esc(p.note)+'</div>':'')+'</div>';
+  }
+  var toc='',body='';
+  for(var g=1;g<=maxG;g++){
+    function bk(k){var q=pp[k],blood=!!(q.father||q.mother),r=blood?k:((q.spouses||[]).filter(function(x){return pp[x]&&(pp[x].father||pp[x].mother);})[0]||k),
+        rp=pp[r],par=(rp&&(rp.father||rp.mother))||'',o=(+(rp&&rp.order)||9999);return {par:String(par),o:o,n:+String(r).replace(/\D/g,'')||0,b:blood?0:1};}
+    var list=ids.filter(function(k){return gen[k]===g;}).sort(function(a,b){var A=bk(a),B=bk(b);
+      return A.par.localeCompare(B.par,'vi',{numeric:true})||A.o-B.o||A.n-B.n||A.b-B.b;});
+    if(!list.length)continue;
+    toc+='<li>Đời thứ '+g+' <span>'+list.length+' người</span></li>';
+    body+='<section class="bk-g"><h2>Đời thứ '+g+'</h2>'+list.map(entry).join('')+'</section>';
+  }
+  var now=new Date(),dt=now.getDate()+'/'+(now.getMonth()+1)+'/'+now.getFullYear(),alive=ids.filter(function(k){return isAlive(pp[k]);}).length;
+  var html='<section class="bk-c"><div class="bk-b1"></div><h1>GIA PHẢ</h1><h3>Họ Nguyễn Thế – Du Đồng – Nho Lâm</h3><p>(nay là Tân Châu, Nghệ An)</p><div class="bk-b1"></div><p class="bk-d">Xuất ngày '+dt+'</p></section>'+
+    '<section class="bk-g"><h2>Mục lục</h2><ul class="bk-toc">'+toc+'</ul><p class="bk-s">Tổng cộng '+ids.length+' người, '+alive+' người còn sống, '+maxG+' đời.</p><p class="bk-s">Trong mỗi đời, người được xếp theo cha mẹ rồi theo thứ tự con. Tên người thuộc dòng họ ngoại hoặc làm dâu, làm rể cũng được ghi.</p></section>'+body;
+  var box=document.createElement('div'),st=document.createElement('style');
+  box.id='gpPrint';box.style.display='none';box.innerHTML=html;
+  st.textContent='@page{size:A4;margin:16mm 14mm}'+
+   '@media print{body>*:not(#gpPrint){display:none!important}#gpPrint{display:block!important;font-family:"Noto Serif","Times New Roman",serif;color:#222;font-size:11.5pt;line-height:1.5}'+
+   '#gpPrint .bk-c{height:240mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}'+
+   '#gpPrint .bk-c h1{font-size:46pt;letter-spacing:8px;color:#7a1f1f;margin:18px 0 6px}#gpPrint .bk-c h3{font-size:19pt;margin:6px 0;font-weight:600}#gpPrint .bk-c p{margin:4px 0;font-size:13pt}'+
+   '#gpPrint .bk-b1{width:60%;height:0;border-top:3px double #b8892b;margin:22px 0}#gpPrint .bk-d{color:#777;margin-top:30px!important;font-size:11pt!important}'+
+   '#gpPrint .bk-g{page-break-before:always}#gpPrint .bk-c+.bk-g{page-break-before:auto}'+
+   '#gpPrint h2{font-size:20pt;color:#7a1f1f;border-bottom:2px solid #b8892b;padding-bottom:4px;margin:0 0 12px}'+
+   '#gpPrint .bk-toc{list-style:none;padding:0;font-size:13pt}#gpPrint .bk-toc li{display:flex;justify-content:space-between;border-bottom:1px dotted #aaa;padding:6px 0}#gpPrint .bk-toc span{color:#666}#gpPrint .bk-s{color:#555;font-size:11pt}'+
+   '#gpPrint .bk-e{break-inside:avoid;page-break-inside:avoid;border:1px solid #d8cdb4;border-radius:4px;padding:8px 12px;margin:0 0 10px}'+
+   '#gpPrint .bk-h{display:flex;gap:10px;align-items:center;margin-bottom:4px}#gpPrint .bk-h img{width:52px;height:52px;object-fit:cover;border-radius:4px}'+
+   '#gpPrint .bk-n{font-size:14pt;font-weight:700}#gpPrint .bk-m{font-size:10pt;color:#777}'+
+   '#gpPrint .bk-r{display:flex;gap:8px;font-size:10.5pt}#gpPrint .bk-r span{width:38mm;flex:none;color:#666}#gpPrint .bk-r b{font-weight:500}#gpPrint .bk-t{margin-top:4px;font-size:10.5pt;font-style:italic}}';
+  document.head.appendChild(st);document.body.appendChild(box);
+  function clean(){if(box.parentNode)box.parentNode.removeChild(box);if(st.parentNode)st.parentNode.removeChild(st);window.removeEventListener('afterprint',clean);}
+  window.addEventListener('afterprint',clean);setTimeout(clean,300000);
+  toast('Trong hộp thoại in, chọn "Lưu dưới dạng PDF"');setTimeout(function(){window.print();},400);
+}
 function memberAddOk(d,sp){var me=window.__GP_ME,mysp=((P()[me]||{}).spouses||[]);if(!me||!P()[me])return false;if(d.father!==me&&d.mother!==me)return !d.father&&!d.mother&&sp.length===1&&sp[0]===me&&P()[me].gender!==d.gender;var o=d.father===me?d.mother:d.father;return !o||mysp.indexOf(o)>=0;}
 function submitForm(mode,old){
   var d={name:titleCase($('fName').value),alias:$('fAlias').value.trim(),gender:$('fGender').value,chi:$('fChi').value,birth:nd($('fBirth').value.trim()),alive:$('fAlive').checked,death:$('fAlive').checked?'':nd($('fDeath').value.trim()),deathLunar:$('fAlive').checked?'':$('fLunar').value.trim(),gio:$('fAlive').checked?'':$('fGio').value.trim(),
@@ -877,7 +926,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('modal
 $('role').onchange=function(){S.role=this.value;S.confirm=null;renderRoles();refresh();};
 $('addPerson').onclick=function(){openForm('add',null,{});};
 $('importBtn').onclick=function(){openImport();};
-$('checkBtn').onclick=openCheck;$('expPng').onclick=exportPng;$('expPdf').onclick=printTree;
+$('checkBtn').onclick=openCheck;$('expPng').onclick=exportPng;$('expPdf').onclick=printTree;$('expBook').onclick=printBook;
 $('undoLast').onclick=function(){var h=S.history.filter(function(x){return !x.undone&&!x.isUndo;})[0];if(h&&canUndo(h))doUndo(h);};
 $('tD').onclick=function(){S.tab='D';renderPanel();};
 $('tH').onclick=function(){S.tab='H';S.confirm=null;renderPanel();openPanelMobile();};
