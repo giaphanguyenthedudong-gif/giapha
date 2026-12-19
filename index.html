@@ -152,12 +152,13 @@ button.avatar{cursor:zoom-in}
     <label class="role">Vai trò thử <select id="role" aria-label="Vai trò thử"></select></label>
     <button class="btn" id="undoLast">Hoàn tác gần nhất</button>
     <button class="btn" id="importBtn">Nhập nhiều người</button>
+    <button class="btn" id="checkBtn">Kiểm tra dữ liệu</button>
     <button class="btn primary" id="addPerson">+ Thêm người</button>
   </header>
   <div class="toolbar gutter">
     <div class="search"><input type="text" id="q" placeholder="Tìm tên, tên húy, tên tự…" autocomplete="off" aria-label="Tìm kiếm"><div class="results" id="results" hidden=""></div></div>
     <div class="seg" role="group" aria-label="Hướng cây"><button id="oV" aria-pressed="true">Cây dọc</button><button id="oH" aria-pressed="false">Cây ngang</button></div>
-    <div class="zoom"><button class="btn" id="zOut" aria-label="Thu nhỏ">−</button><span id="zLbl" style="min-width:42px;text-align:center">100%</span><button class="btn" id="zIn" aria-label="Phóng to">+</button><button class="btn" id="zFit">Vừa khung</button></div>
+    <div class="zoom"><button class="btn" id="zOut" aria-label="Thu nhỏ">−</button><span id="zLbl" style="min-width:42px;text-align:center">100%</span><button class="btn" id="zIn" aria-label="Phóng to">+</button><button class="btn" id="zFit">Vừa khung</button><button class="btn" id="expPng">Tải ảnh</button><button class="btn" id="expPdf">In / PDF</button></div>
     <div class="chips" id="chips"></div>
   </div>
   <div class="main">
@@ -177,7 +178,7 @@ window.__startMain=function(){
 'use strict';
 var CW=164, CH=62, GAPB=14, SIB=26, LVL=56, ROOTGAP=60;
 var CHI=[{id:'Gốc',cls:'c4'},{id:'Con gái và con cháu ngoại',cls:'c1'},{id:'Nhánh Phương',cls:'c3'},{id:'Nhánh Thức',cls:'c0'}];
-var ROLES=[{id:'admin',label:'Quản trị',chi:null},{id:'m',label:'Thành viên',chi:undefined},{id:'v',label:'Chỉ xem',chi:undefined}];
+var ROLES=[{id:'admin',label:'Quản trị',chi:null},{id:'m',label:'Thành viên',chi:undefined},{id:'c',label:'Trưởng chi',chi:undefined},{id:'v',label:'Chỉ xem',chi:undefined}];
 var KEY='giapha-nguyenthe-v1';
 
 function seed(){
@@ -252,7 +253,7 @@ function chiCls(c){var x=CHI.filter(function(k){return k.id===c;})[0];return x?x
 function clone(o){return o?JSON.parse(JSON.stringify(o)):null;}
 function role(){return ROLES.filter(function(r){return r.id===S.role;})[0];}
 function canEdit(chi){var r=role();return r.id!=='v';}
-function canEditPerson(p){var r=role();if(r.id==='admin')return true;if(r.id==='v')return false;if(r.id==='m')return !p.locked&&!!(window.__GP_ED&&window.__GP_ED[p.id]);return !p.locked;}
+function canEditPerson(p){var r=role();if(r.id==='admin')return true;if(r.id==='v')return false;if(r.id==='m')return !p.locked&&!!(window.__GP_ED&&window.__GP_ED[p.id]);if(r.id==='c')return !p.locked&&p.chi===window.__GP_CHI;return !p.locked;}
 
 /* ---------- quan hệ ---------- */
 function kidsOf(id){return Object.keys(P()).filter(function(k){return P()[k].father===id||P()[k].mother===id;});}
@@ -425,10 +426,10 @@ function renderPanel(){
     '<dt>'+(p.gender==='M'?'Vợ':'Chồng')+'</dt><dd>'+(spouses.length?spouses.map(function(s){return linkTo(s);}).join('<br>'):'—')+'</dd>'+
     '<dt>Con</dt><dd>'+(kids.length?kids.map(function(k){return linkTo(k);}).join('<br>'):'—')+'</dd>'+
     '<dt>Tiểu sử</dt><dd style="white-space:pre-wrap">'+(p.note?esc(p.note):'—')+'</dd></dl>'+
-    '<div class="acts"><button class="btn primary" data-act="edit" '+(ed?'':'disabled')+'>Sửa hồ sơ</button><button class="btn" data-act="addkid" '+(ed&&(r.id==='admin'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm con</button><button class="btn" data-act="addsp" '+(ed&&(r.id==='admin'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm '+(p.gender==='M'?'vợ':'chồng')+'</button>'+
-    '<button class="btn danger" data-act="del" '+(ed&&(r.id==='admin'||(r.id==='m'&&p.pending===true&&p.addedBy===window.__GP_ME&&!(p.spouses||[]).length))&&!kids.length?'':'disabled')+'>'+(S.confirm==='del:'+p.id?'Bấm lại để xóa':'Xóa')+'</button><button class="btn" data-act="kin">Xưng hô</button></div>'+
+    '<div class="acts"><button class="btn primary" data-act="edit" '+(ed?'':'disabled')+'>Sửa hồ sơ</button><button class="btn" data-act="addkid" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm con</button><button class="btn" data-act="addsp" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.id===window.__GP_ME))?'':'disabled')+'>+ Thêm '+(p.gender==='M'?'vợ':'chồng')+'</button>'+
+    '<button class="btn danger" data-act="del" '+(ed&&(r.id==='admin'||r.id==='c'||(r.id==='m'&&p.pending===true&&p.addedBy===window.__GP_ME&&!(p.spouses||[]).length))&&!kids.length?'':'disabled')+'>'+(S.confirm==='del:'+p.id?'Bấm lại để xóa':'Xóa')+'</button><button class="btn" data-act="kin">Xưng hô</button></div>'+
     (ed?(r.id==='m'?'<p class="note">Bạn sửa được tên, ngày sinh, ngày mất, tiểu sử và ảnh. Quan hệ gia đình (cha mẹ, vợ chồng, thứ tự) do trưởng tộc chỉnh.'+(p.id===window.__GP_ME?' Bạn bấm "+ Thêm vợ/chồng" hoặc "+ Thêm con" để thêm người nhà của mình, trưởng tộc sẽ xác nhận sau.':'')+'</p>':kids.length?'<p class="note">Chỉ xóa được người chưa có con trong cây.</p>':'<p class="note">Mọi thay đổi được ghi vào Lịch sử và hoàn tác được.</p>'):
-      '<p class="note warn">'+(r.id==='m'&&!p.locked?'Bạn chỉ sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà.':p.locked&&r.id!=='v'?'Hồ sơ này đã được quản trị khóa chỉnh sửa. Cần quản trị mở khóa thì mới sửa được.':'Vai trò “'+esc(r.label)+'” chỉ được xem, không được sửa.')+'</p>');
+      '<p class="note warn">'+(r.id==='c'&&!p.locked?'Bạn chỉ sửa được người thuộc nhánh "'+esc(window.__GP_CHI||'')+'".':r.id==='m'&&!p.locked?'Bạn chỉ sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà.':p.locked&&r.id!=='v'?'Hồ sơ này đã được quản trị khóa chỉnh sửa. Cần quản trị mở khóa thì mới sửa được.':'Vai trò “'+esc(r.label)+'” chỉ được xem, không được sửa.')+'</p>');
 }
 function renderHistory(b){
   if(!S.history.length){b.innerHTML='<div class="empty"><h2>Chưa có thay đổi nào</h2>Mỗi lần thêm, sửa hay xóa sẽ hiện ở đây kèm nút hoàn tác.</div>';return;}
@@ -449,7 +450,7 @@ function commit(text,changes,isUndo,undoOf){
   save();refresh();
 }
 function canUndo(h){
-  var r=role();if(r.id==='admin')return true;if(r.id!=='admin')return false;
+  var r=role();if(r.id==='admin')return true;if(r.id==='c')return h.changes.every(function(c){var cur=P()[c.id],q=cur||c.before||c.after;return q&&q.chi===window.__GP_CHI&&!(cur&&cur.locked);});if(r.id!=='admin')return false;
   return h.changes.every(function(c){var cur=P()[c.id];if((cur&&cur.locked)||(c.before&&c.before.locked)||(c.after&&c.after.locked))return false;return true;});
 }
 function doUndo(h){
@@ -460,7 +461,7 @@ function toast(t){var e=document.createElement('div');e.className='toast';e.text
 
 /* ---------- biểu mẫu ---------- */
 function openForm(mode,pid,pre){
-  var r=role(),p=mode==='edit'?clone(P()[pid]):Object.assign({id:'',name:'',alias:'',gender:'M',birth:'',death:'',chi:r.chi||CHI[2].id,note:'',father:'',mother:'',spouses:[],adopted:false},pre||{});
+  var r=role(),p=mode==='edit'?clone(P()[pid]):Object.assign({id:'',name:'',alias:'',gender:'M',birth:'',death:'',chi:(r.id==='c'?window.__GP_CHI:r.chi)||CHI[2].id,note:'',father:'',mother:'',spouses:[],adopted:false},pre||{});
   var chiOpts=CHI;
   var all=Object.keys(P()).filter(function(i){return i!==p.id;}).sort(function(a,b){return P()[a].name.localeCompare(P()[b].name,'vi');});
   var banned=p.id?descendants(p.id):{};
@@ -488,6 +489,7 @@ function openForm(mode,pid,pre){
     '<div class="err" id="ferr" role="alert"></div><div class="mact"><button type="button" class="btn" id="fCancel">Hủy</button><button type="submit" class="btn primary">Lưu</button></div></form></div>';
   $('modalRoot').innerHTML=html;$('fName').focus();formPhoto=p.photo||'';
   $('fName').addEventListener('blur',function(){this.value=titleCase(this.value);});
+  if(role().id==='c'){var cs=$('fChi');if(cs){cs.value=window.__GP_CHI;cs.disabled=true;}}
   if(role().id==='m'){
     (mode==='edit'?['fGender','fChi','fFather','fMother','fOrder']:['fChi','fOrder']).forEach(function(i){var e=$(i);if(e)e.disabled=true;});
     [].forEach.call($('fSp').querySelectorAll('input'),function(e){e.disabled=true;});
@@ -703,6 +705,96 @@ function openKin(id){
     out.innerHTML='<div><b>'+esc(P()[id].name)+'</b> gọi <b>'+esc(P()[b].name)+'</b> là: <span style="color:var(--accent);font-weight:700">'+esc(x.t)+'</span>'+(x.note?'<div class="note" style="margin:0">'+esc(x.note)+'</div>':'')+'</div><div style="margin-top:8px"><b>'+esc(P()[b].name)+'</b> gọi <b>'+esc(P()[id].name)+'</b> là: <span style="color:var(--accent);font-weight:700">'+esc(y.t)+'</span>'+(y.note?'<div class="note" style="margin:0">'+esc(y.note)+'</div>':'')+'</div><p class="note" style="margin-top:10px">Cách gọi theo thứ bậc phổ thông. Nếu thiếu ngày sinh thì chưa phân biệt được anh/em, bác/chú.</p>';}
   $('kinSel').onchange=show;$('kinClose').onclick=closeForm;
   $('ov').addEventListener('mousedown',function(e){if(e.target.id==='ov')closeForm();});show();}
+function pl(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();}
+/* ---------- kiểm tra dữ liệu, xuất ảnh / in ---------- */
+function validateTree(){
+  var pp=P(),ids=Object.keys(pp),errs=[],warns=[],miss=[],caps=[],now=new Date().getFullYear();
+  function Y(p,k){var m=String(p[k]||'').match(/^(\d{4})/);return m?+m[1]:0;}
+  function add(a,id,t){a.push({id:id,t:t});}
+  var byName={},byPar={};
+  ids.forEach(function(id){var p=pp[id],by=Y(p,'birth'),dy=Y(p,'death'),f=pp[p.father],m=pp[p.mother];
+    if(f&&f.gender!=='M')add(errs,id,p.name+': cha ('+f.name+') đang ghi là nữ.');
+    if(m&&m.gender!=='F')add(errs,id,p.name+': mẹ ('+m.name+') đang ghi là nam.');
+    if(descendants(id)[id])add(errs,id,p.name+': bị nối vòng, tự là tổ tiên của chính mình.');
+    (p.spouses||[]).forEach(function(s){
+      if(!pp[s])add(errs,id,p.name+': vợ/chồng không còn trong cây.');
+      else if((pp[s].spouses||[]).indexOf(id)<0)add(warns,id,p.name+' ghi '+pp[s].name+' là vợ/chồng nhưng chiều ngược lại chưa ghi.');});
+    if(by&&dy&&dy<by)add(errs,id,p.name+': năm mất ('+dy+') trước năm sinh ('+by+').');
+    [p.father,p.mother].forEach(function(q){var pr=pp[q];if(!pr)return;var py=Y(pr,'birth'),pd=Y(pr,'death');
+      if(by&&py){if(by-py<13)add(errs,id,p.name+' (sinh '+by+') chỉ cách '+pr.name+' (sinh '+py+') '+(by-py)+' tuổi.');
+        else if(by-py>(pr.gender==='M'?75:55))add(warns,id,p.name+' sinh khi '+pr.name+' đã '+(by-py)+' tuổi, bạn kiểm tra lại năm sinh.');}
+      if(by&&pd&&(pr.gender==='F'?by>pd:by>pd+1))add(errs,id,p.name+' sinh '+by+' sau khi '+pr.name+' mất ('+pd+').');});
+    if(isAlive(p)&&by&&now-by>110)add(warns,id,p.name+': đang ghi còn sống nhưng sinh năm '+by+'.');
+    if(!p.father&&!p.mother&&!(p.spouses||[]).length&&ids.length>1)add(warns,id,p.name+': chưa nối với ai trong cây (không có cha mẹ, không có vợ chồng).');
+    if(isAlive(p)&&String(p.birth||'').length!==10)add(miss,id,p.name+(p.birth?' (mới có '+p.birth+')':''));
+    if(p.name!==titleCase(p.name))add(caps,id,p.name);
+    (byName[pl(p.name).replace(/\s+/g,' ').trim()]=byName[pl(p.name).replace(/\s+/g,' ').trim()]||[]).push(id);
+    var pk=(p.father||'')+'|'+(p.mother||'');if(p.order&&(p.father||p.mother))(byPar[pk+'|'+p.order]=byPar[pk+'|'+p.order]||[]).push(id);
+  });
+  Object.keys(byName).forEach(function(k){var g=byName[k];if(g.length<2)return;
+    for(var a=0;a<g.length;a++)for(var b=a+1;b<g.length;b++){var A=pp[g[a]],B=pp[g[b]],ya=Y(A,'birth'),yb=Y(B,'birth');
+      if(!ya||!yb||ya===yb)add(warns,g[a],'Có thể trùng người: "'+A.name+'"'+(ya?' (sinh '+ya+')':'')+' và "'+B.name+'"'+(yb?' (sinh '+yb+')':'')+'. Bạn kiểm tra có phải một người không.');}});
+  Object.keys(byPar).forEach(function(k){var g=byPar[k];if(g.length>1)add(warns,g[0],'Các anh chị em '+g.map(function(i){return pp[i].name;}).join(', ')+' đang cùng thứ tự "'+pp[g[0]].order+'".');});
+  return {errs:errs,warns:warns,miss:miss,caps:caps};
+}
+function openCheck(){
+  var v=validateTree(),canFix=role().id==='admin';
+  function sec(title,list,color){if(!list.length)return '';return '<h4 style="margin:14px 0 4px;color:'+color+'">'+title+' ('+list.length+')</h4>'+list.slice(0,60).map(function(x){return '<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)"><div style="flex:1;font-size:13px">'+esc(x.t)+'</div><button type="button" class="btn sm" data-kgo="'+x.id+'">Xem</button></div>';}).join('')+(list.length>60?'<div class="note">Còn '+(list.length-60)+' mục nữa.</div>':'');}
+  var total=v.errs.length+v.warns.length;
+  $('modalRoot').innerHTML='<div class="overlay" id="ov"><div class="modal" style="max-width:640px"><h3>Kiểm tra dữ liệu</h3>'+
+    (total?'':'<p class="note" style="color:#1E6B3A;font-weight:600">Không thấy lỗi nào trong '+Object.keys(P()).length+' hồ sơ.</p>')+
+    sec('Lỗi cần sửa',v.errs,'#7A1F1A')+sec('Nên kiểm tra',v.warns,'#9A6A12')+
+    sec('Còn sống nhưng chưa có ngày sinh đầy đủ (chưa đăng ký tài khoản được)',v.miss,'#6B5530')+
+    (v.caps.length?'<h4 style="margin:14px 0 4px;color:#6B5530">Tên chưa viết hoa ('+v.caps.length+')</h4><div class="note" style="margin:0 0 6px">'+v.caps.slice(0,8).map(function(x){return esc(x.t);}).join(', ')+(v.caps.length>8?'…':'')+'</div>'+(canFix?'<button type="button" class="btn sm primary" id="kfix">Viết hoa tên cho '+v.caps.length+' người</button>':''):'')+
+    '<div class="mact"><button type="button" class="btn" id="kclose">Đóng</button></div></div></div>';
+  $('kclose').onclick=closeForm;$('ov').addEventListener('mousedown',function(e){if(e.target.id==='ov')closeForm();});
+  $('ov').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-kgo]');if(b){closeForm();select(b.dataset.kgo);}});
+  if($('kfix'))$('kfix').onclick=function(){var ch=v.caps.map(function(x){var b=clone(P()[x.id]),a=clone(b);a.name=titleCase(a.name);return {id:x.id,before:b,after:a};});commit('Viết hoa tên cho '+ch.length+' người',ch);closeForm();toast('Đã viết hoa tên cho '+ch.length+' người');};
+}
+function drawTreeCanvas(){
+  var L=LAY;if(!L)return null;
+  var w=L.W+PAD*2,h=L.H+PAD*2,top=78,s=Math.min(2,7000/Math.max(w,h+top));if(s<0.2)s=0.2;
+  var cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*s));cv.height=Math.max(1,Math.round((h+top)*s));
+  var c=cv.getContext('2d');c.scale(s,s);c.fillStyle='#FBF4E6';c.fillRect(0,0,w,h+top);
+  c.textAlign='center';c.fillStyle='#7A1F1A';c.font='700 26px "Noto Serif",Georgia,serif';
+  c.fillText(String($('title').textContent||'Gia phả'),w/2,38,Math.max(300,w-40));
+  c.fillStyle='#6B5530';c.font='14px "Noto Sans",Arial,sans-serif';
+  var d=new Date();c.fillText($('stats').textContent+' · xuất ngày '+p2n(d.getDate())+'/'+p2n(d.getMonth()+1)+'/'+d.getFullYear(),w/2,62);
+  c.translate(PAD,PAD+top);
+  c.strokeStyle='#8B6B3A';c.lineWidth=1.5;
+  L.paths.forEach(function(dd){try{c.stroke(new Path2D(dd));}catch(e){}});
+  c.setLineDash([4,3]);L.cps.forEach(function(k){c.beginPath();c.moveTo(k.x1,k.y1);c.lineTo(k.x2,k.y2);c.stroke();});c.setLineDash([]);
+  var memo={};
+  Object.keys(L.pos).forEach(function(id){
+    var p=P()[id],q=L.pos[id],el=document.querySelector('.card[data-id="'+id+'"]'),bg='#FFFDF7',bd='#C9A24A';
+    if(el&&window.getComputedStyle){var cs=getComputedStyle(el);bg=cs.backgroundColor||bg;bd=cs.borderTopColor&&cs.borderTopColor!=='rgba(0, 0, 0, 0)'?cs.borderTopColor:bd;}
+    c.fillStyle=bg;c.strokeStyle=bd;c.lineWidth=1.5;c.beginPath();
+    if(c.roundRect)c.roundRect(q.x,q.y,CW,CH,8);else c.rect(q.x,q.y,CW,CH);c.fill();c.stroke();
+    var name=p.name,fs=14;c.fillStyle='#2B211A';c.font='700 '+fs+'px "Noto Serif",Georgia,serif';
+    while(c.measureText(name).width>CW-14&&name.length>4)name=name.slice(0,-2);if(name!==p.name)name=name.trim()+'…';
+    c.textAlign='center';c.fillText(name,q.x+CW/2,q.y+24);
+    c.fillStyle='#6B5530';c.font='11px "Noto Sans",Arial,sans-serif';
+    var y1=yr(p.birth),y2=yr(p.death),meta='Đời '+genOf(id,memo,{})+' · '+(p.gender==='M'?'Nam':'Nữ')+' · '+(y1||'chưa ghi năm')+(y2?' – '+y2:'')+(DS[id]?' · đinh':'')+(q.spouse?' · '+(p.gender==='F'?'vợ':'chồng'):'');
+    c.fillText(meta,q.x+CW/2,q.y+46,CW-10);
+  });
+  return cv;
+}
+function p2n(n){return ('0'+n).slice(-2);}
+function exportPng(){
+  var cv=drawTreeCanvas();if(!cv){toast('Chưa có cây để xuất');return;}
+  cv.toBlob(function(b){if(!b){toast('Không tạo được ảnh, cây quá lớn');return;}var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Gia-pha-ho-Nguyen-The.png';document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(a.href);},4000);toast('Đã tạo ảnh cây gia phả');},'image/png');
+}
+function printTree(){
+  var cv=drawTreeCanvas();if(!cv){toast('Chưa có cây để in');return;}
+  var url=cv.toDataURL('image/png'),land=cv.width>=cv.height,box=document.createElement('div'),st=document.createElement('style');
+  box.id='gpPrint';box.style.display='none';box.innerHTML='<img alt="Cây gia phả" src="'+url+'">';
+  st.textContent='@page{size:A3 '+(land?'landscape':'portrait')+';margin:8mm}@media print{body>*:not(#gpPrint){display:none!important}#gpPrint{display:flex!important;align-items:flex-start;justify-content:center}#gpPrint img{max-width:100%;max-height:100vh}}';
+  document.head.appendChild(st);document.body.appendChild(box);
+  var img=box.firstChild;function go(){window.print();}
+  function clean(){if(box.parentNode)box.parentNode.removeChild(box);if(st.parentNode)st.parentNode.removeChild(st);window.removeEventListener('afterprint',clean);}
+  window.addEventListener('afterprint',clean);setTimeout(clean,120000);
+  if(img.complete)go();else img.onload=go;
+}
 function memberAddOk(d,sp){var me=window.__GP_ME,mysp=((P()[me]||{}).spouses||[]);if(!me||!P()[me])return false;if(d.father!==me&&d.mother!==me)return !d.father&&!d.mother&&sp.length===1&&sp[0]===me&&P()[me].gender!==d.gender;var o=d.father===me?d.mother:d.father;return !o||mysp.indexOf(o)>=0;}
 function submitForm(mode,old){
   var d={name:titleCase($('fName').value),alias:$('fAlias').value.trim(),gender:$('fGender').value,chi:$('fChi').value,birth:nd($('fBirth').value.trim()),alive:$('fAlive').checked,death:$('fAlive').checked?'':nd($('fDeath').value.trim()),deathLunar:$('fAlive').checked?'':$('fLunar').value.trim(),gio:$('fAlive').checked?'':$('fGio').value.trim(),
@@ -716,6 +808,7 @@ function submitForm(mode,old){
   else if(role().id==='m'&&mode!=='edit'&&!memberAddOk(d,sp))err='Bạn chỉ được thêm vợ/chồng hoặc con của mình (cha hoặc mẹ là bạn, người còn lại là vợ hoặc chồng của bạn).';
   else if(!canEdit(d.chi))err='Vai trò hiện tại không được sửa.';
   else if(mode==='edit'&&P()[old.id]&&!canEditPerson(P()[old.id]))err='Hồ sơ này đã bị quản trị khóa chỉnh sửa.';
+  if(!err&&mode!=='edit'){var dk=pl(d.name)+'|'+yr(d.birth);var dups=Object.keys(P()).filter(function(k){return pl(P()[k].name)===pl(d.name)&&(!yr(P()[k].birth)||!yr(d.birth)||yr(P()[k].birth)===yr(d.birth));});if(dups.length&&window.__dupOK!==dk){window.__dupOK=dk;err='Trong cây đã có người tên "'+P()[dups[0]].name+'"'+(P()[dups[0]].birth?' (sinh '+yr(P()[dups[0]].birth)+')':'')+'. Nếu là người khác thì bấm Lưu lần nữa. Nếu là cùng một người thì bấm Hủy.';}}
   if(err){$('ferr').textContent=err;return;}
   var id=mode==='edit'?old.id:role().id==='m'?'pn'+Date.now().toString(36):'p'+(1+Math.max.apply(null,[0].concat(Object.keys(P()).map(function(k){return +k.slice(1)||0;}))));
   if(!d.order&&(role().id!=='m'||mode!=='edit')){var okey=d.father||d.mother;if(okey){var mx=0;Object.keys(P()).forEach(function(k){var q=P()[k];if(k!==id&&(q.father===okey||q.mother===okey))mx=Math.max(mx,+q.order||0);});d.order=String(mx+1);}}
@@ -733,6 +826,7 @@ function submitForm(mode,old){
     if(had===want)return;var b=clone(P()[o]),a=clone(P()[o]);
     a.spouses=want?(a.spouses||[]).concat([id]):(a.spouses||[]).filter(function(x){return x!==id;});
     changes.push({id:o,before:b,after:a});});
+  if(role().id==='c'&&changes.some(function(c){var q=c.after||c.before;return q.chi!==window.__GP_CHI;})){$('ferr').textContent='Bạn chỉ sửa được người thuộc nhánh của mình. Vợ hoặc chồng thuộc nhánh khác thì nhờ trưởng tộc.';return;}
   commit((mode==='edit'?'Sửa hồ sơ ':'Thêm ')+d.name,changes);
   closeForm();S.sel=id;S.tab='D';ensureVisible(id);refresh();openPanelMobile();centerOn(id);toast('Đã lưu');
 }
@@ -740,6 +834,7 @@ function doDelete(id){
   var p=P()[id];if(role().id!=='admin'&&(p.spouses||[]).some(function(s){return P()[s]&&P()[s].locked;})){toast('Không xóa được vì hồ sơ vợ/chồng đang bị khóa');return;}
   var changes=[{id:id,before:clone(p),after:null}];
   (p.spouses||[]).forEach(function(s){if(P()[s]){var a=clone(P()[s]);a.spouses=(a.spouses||[]).filter(function(x){return x!==id;});changes.push({id:s,before:clone(P()[s]),after:a});}});
+  if(role().id==='c'&&changes.some(function(c){var q=c.after||c.before;return q.chi!==window.__GP_CHI;})){toast('Người này nối với hồ sơ thuộc nhánh khác, nhờ trưởng tộc xóa');return;}
   S.sel=null;S.confirm=null;commit('Xóa '+p.name,changes);toast('Đã xóa, có thể hoàn tác trong Lịch sử');
 }
 
@@ -753,7 +848,7 @@ function renderChips(){
 function updateUndoBtn(){var h=S.history.filter(function(x){return !x.undone&&!x.isUndo;})[0];$('undoLast').disabled=!(h&&canUndo(h));}
 function renderRoles(){
   $('role').innerHTML=ROLES.map(function(r){return '<option value="'+r.id+'"'+(r.id===S.role?' selected':'')+'>'+r.label+'</option>';}).join('');
-  $('addPerson').disabled=S.role!=='admin';$('importBtn').disabled=S.role!=='admin';
+  $('addPerson').disabled=S.role!=='admin'&&S.role!=='c';$('importBtn').disabled=S.role!=='admin';
 }
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-id],[data-go],[data-act],[data-undo],[data-chi],[data-dinh],#resetDemo,[data-res],[data-zoom],[data-side]');if(!t)return;
@@ -778,6 +873,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if($('modal
 $('role').onchange=function(){S.role=this.value;S.confirm=null;renderRoles();refresh();};
 $('addPerson').onclick=function(){openForm('add',null,{});};
 $('importBtn').onclick=function(){openImport();};
+$('checkBtn').onclick=openCheck;$('expPng').onclick=exportPng;$('expPdf').onclick=printTree;
 $('undoLast').onclick=function(){var h=S.history.filter(function(x){return !x.undone&&!x.isUndo;})[0];if(h&&canUndo(h))doUndo(h);};
 $('tD').onclick=function(){S.tab='D';renderPanel();};
 $('tH').onclick=function(){S.tab='H';S.confirm=null;renderPanel();openPanelMobile();};
@@ -1155,7 +1251,7 @@ if(!CLOUD){
 if(typeof firebase==='undefined'||!firebase.firestore||!firebase.auth){fatal('Không tải được thư viện Firebase. Bạn kiểm tra mạng rồi tải lại trang (F5).');return;}
 firebase.initializeApp(CFG);
 var auth=firebase.auth(),db=firebase.firestore();
-var ADMIN=false,ROLE='',ME='',EDS={},MYADD={},SYNCRAW={},registering=false,booted=false,MEM={},synced={people:{},hist:{},events:{},intro:null,registry:{}},timers={},running=false,again={},loginEl=null;
+var ADMIN=false,ISCHI=false,MYCHI='',ROLE='',ME='',EDS={},MYADD={},SYNCRAW={},registering=false,booted=false,MEM={},synced={people:{},hist:{},events:{},intro:null,registry:{}},timers={},running=false,again={},loginEl=null;
 
 function showLogin(msg){
   if(loginEl){var e0=loginEl.querySelector('[data-e]');if(e0)e0.textContent=msg||'';var b0=loginEl.querySelector('button');if(b0)b0.disabled=false;return;}
@@ -1213,15 +1309,16 @@ function pushMain(){
   if(!d||!d.people)return Promise.resolve();
   var people=d.people,hist=(d.history||[]).slice(0,300),ids=Object.keys(people),ops=[],ns={people:{},hist:{},raw:{}},big=0;
   if(ADMIN)EDS=computeEditors(people);
-  var gone=Object.keys(synced.people).filter(function(id){return !people[id]&&(ADMIN||MYADD[id]);});
-  if(ADMIN&&(!ids.length||gone.length>3)){setSync('err','Đã chặn xóa nhiều người cùng lúc. Bạn tải lại trang (F5).');return Promise.resolve();}
+  var gone=Object.keys(synced.people).filter(function(id){return !people[id]&&(ADMIN||MYADD[id]||(ISCHI&&SYNCRAW[id]&&SYNCRAW[id].chi===MYCHI));});
+  if((ADMIN||ISCHI)&&(!ids.length||gone.length>3)){setSync('err','Đã chặn xóa nhiều người cùng lúc. Bạn tải lại trang (F5).');return Promise.resolve();}
   ids.forEach(function(id){
     if(!ADMIN&&synced.people[id]===undefined&&people[id].pending===true&&people[id].addedBy===ME){EDS[id]=[ME];window.__GP_ED[id]=1;MYADD[id]=1;}
-    if(!ADMIN&&!(window.__GP_ED&&window.__GP_ED[id]))return;
-    var doc=(!ADMIN&&SYNCRAW[id])?memberDoc(id,people[id]):docOf(id,people[id]),j=canon(doc);
+    if(ISCHI&&people[id].chi!==MYCHI&&!(SYNCRAW[id]&&SYNCRAW[id].chi===MYCHI))return;
+    if(!ADMIN&&!ISCHI&&!(window.__GP_ED&&window.__GP_ED[id]))return;
+    var doc=(!ADMIN&&!ISCHI&&SYNCRAW[id])?memberDoc(id,people[id]):docOf(id,people[id]),j=canon(doc);
     if(synced.people[id]!==j){if(j.length>900000){big++;return;}ops.push({ref:db.collection('people').doc(id),data:doc,create:synced.people[id]===undefined});ns.people[id]=j;ns.raw[id]=doc;}});
   gone.forEach(function(id){ops.push({del:1,ref:db.collection('people').doc(id)});ns.people[id]=null;});
-  hist.forEach(function(h){if(!h||!h.id)return;if(!ADMIN&&synced.hist[h.id]!==undefined)return;var j=canon(h);if(synced.hist[h.id]!==j){if(j.length>900000)return;ops.push({ref:db.collection('history').doc(h.id),data:plainCopy(h)});ns.hist[h.id]=j;}});
+  hist.forEach(function(h){if(!h||!h.id)return;if(!ADMIN&&!ISCHI&&synced.hist[h.id]!==undefined)return;var j=canon(h);if(synced.hist[h.id]!==j){if(j.length>900000)return;ops.push({ref:db.collection('history').doc(h.id),data:plainCopy(h)});ns.hist[h.id]=j;}});
   if(big)note('Có hồ sơ quá nặng (ảnh lớn), chưa lưu được. Bạn đổi ảnh nhỏ hơn.');
   if(!ops.length)return Promise.resolve();
   return commitOps(ops).then(function(){
@@ -1247,7 +1344,7 @@ function run(which){
   running=true;
   (which==='main'?pushMain():pushExtra()).then(function(){setSync('ok');}).catch(function(er){setSync('err',msgOf(er)+(er&&er.gpWhere?' ['+er.gpWhere+']':''));}).then(function(){running=false;Object.keys(again).forEach(function(k){if(again[k]){again[k]=0;queue(k);}});});
 }
-function queue(which){if(!(ADMIN||(ROLE==='member'&&which==='main')))return;setSync('wait');clearTimeout(timers[which]);timers[which]=setTimeout(function(){run(which);},600);}
+function queue(which){if(!(ADMIN||((ROLE==='member'||ISCHI)&&which==='main')))return;setSync('wait');clearTimeout(timers[which]);timers[which]=setTimeout(function(){run(which);},600);}
 
 function doImport(txt,msg){
   var o,m=null,ex=null;
@@ -1359,7 +1456,7 @@ function openRegister(){
   };
   c.appendChild(b1);c.appendChild(b2);
 }
-function roleVN(r){return r==='admin'?'Quản trị':r==='member'?'Đã duyệt (được sửa)':r==='viewer'?'Chờ duyệt (chỉ xem)':String(r||'');}
+function roleVN(r,v){return r==='chi'?'Trưởng chi ('+((v&&v.chi)||'')+')':r==='admin'?'Quản trị':r==='member'?'Đã duyệt (được sửa)':r==='viewer'?'Chờ duyệt (chỉ xem)':String(r||'');}
 var pendingBtn=null;
 function refreshPending(){
   if(!ADMIN||!pendingBtn)return;
@@ -1391,12 +1488,56 @@ function openConfirm(){
     c.appendChild(row);});
   var cl=btn('Đóng',false);cl.style.marginTop='12px';cl.onclick=function(){if(o.parentNode)o.parentNode.removeChild(o);};c.appendChild(cl);
 }
+function openChangePw(){
+  var o=overlay(100005),c=card(o,420),pin=(ROLE==='member'||ROLE==='viewer');
+  c.appendChild(el('div','font-weight:700;font-size:17px','Đổi '+(pin?'mã PIN':'mật khẩu')));
+  var i0=inputRow(c,pin?'Mã PIN hiện tại':'Mật khẩu hiện tại','password',''),i1=inputRow(c,pin?'Mã PIN mới (6 số)':'Mật khẩu mới (từ 8 ký tự)','password',''),i2=inputRow(c,'Nhập lại','password','');
+  if(pin){i1.setAttribute('inputmode','numeric');i2.setAttribute('inputmode','numeric');i1.setAttribute('maxlength','6');i2.setAttribute('maxlength','6');}
+  var msg=el('div','margin:10px 0;color:#7A1F1A;min-height:20px;font-size:13px');c.appendChild(msg);
+  var b1=btn('Đổi',true),b2=btn('Hủy',false);function close(){if(o.parentNode)o.parentNode.removeChild(o);}b2.onclick=close;
+  b1.onclick=function(){
+    var n=i1.value;
+    if(pin){if(!/^[0-9]{6}$/.test(n)){msg.textContent='Mã PIN mới phải đúng 6 chữ số.';return;}if(weakPin(n)){msg.textContent='Mã PIN quá dễ đoán.';return;}}
+    else if(n.length<8){msg.textContent='Mật khẩu mới cần từ 8 ký tự.';return;}
+    if(n!==i2.value){msg.textContent='Hai lần nhập chưa giống nhau.';return;}
+    var u=auth.currentUser;if(!u){msg.textContent='Bạn đăng nhập lại rồi thử.';return;}
+    b1.disabled=true;msg.textContent='Đang đổi...';
+    u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,i0.value)).then(function(){return u.updatePassword(n);}).then(function(){msg.style.color='#1E6B3A';msg.textContent='Đã đổi xong.';setTimeout(close,1200);}).catch(function(er){b1.disabled=false;msg.style.color='#7A1F1A';msg.textContent=msgOf(er);});
+  };
+  c.appendChild(b1);c.appendChild(b2);
+}
+function openChiCreate(done){
+  var o=overlay(100006),c=card(o,440),chis=[];
+  try{chis=window.GP.CHI.map(function(x){return x.id;});}catch(e){}
+  c.appendChild(el('div','font-weight:700;font-size:17px','Tạo tài khoản trưởng chi'));
+  c.appendChild(el('div','color:#6B5530;font-size:13px;margin-top:4px','Trưởng chi thêm, sửa, xóa được người thuộc nhánh của mình. Bạn đặt mật khẩu rồi báo cho họ biết (nhắn riêng, không đăng lên nhóm chung).'));
+  var iN=inputRow(c,'Họ tên trưởng chi','text',''),iU=inputRow(c,'Tên đăng nhập (không dấu)','text','');
+  c.appendChild(el('div','font-size:12px;color:#6B5530;margin-top:8px','Quản lý nhánh nào'));
+  var sel=el('select','width:100%;box-sizing:border-box;padding:9px;margin:3px 0 2px;border:1px solid #D9C28A;border-radius:6px;font-size:16px;background:#FFFFFF;color:#2B211A');
+  chis.forEach(function(x){var op=document.createElement('option');op.value=x;op.textContent=x;sel.appendChild(op);});c.appendChild(sel);
+  var i1=inputRow(c,'Mật khẩu (từ 8 ký tự)','password',''),i2=inputRow(c,'Nhập lại mật khẩu','password','');
+  var msg=el('div','margin:10px 0;color:#7A1F1A;min-height:20px;font-size:13px');c.appendChild(msg);
+  var b1=btn('Tạo tài khoản',true),b2=btn('Hủy',false);function close(){if(o.parentNode)o.parentNode.removeChild(o);}b2.onclick=close;
+  b1.onclick=function(){
+    var name=tcase(iN.value),un=normUser(iU.value),pw=i1.value;
+    if(!name){msg.textContent='Bạn nhập họ tên.';return;}if(un.length<3){msg.textContent='Tên đăng nhập cần từ 3 ký tự, viết không dấu.';return;}
+    if(pw.length<8){msg.textContent='Mật khẩu cần từ 8 ký tự.';return;}if(pw!==i2.value){msg.textContent='Hai lần nhập mật khẩu chưa giống nhau.';return;}
+    b1.disabled=true;msg.textContent='Đang tạo...';
+    var sec=firebase.initializeApp(firebase.app().options,'sec'+Date.now()),sa=sec.auth(),made=null;
+    sa.createUserWithEmailAndPassword(un+DOMAIN,pw).then(function(cr){made=cr.user;
+      return db.collection('users').doc(cr.user.uid).set({username:un,name:name,role:'chi',chi:sel.value,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    }).then(function(){return sa.signOut();}).then(function(){return sec.delete();}).then(function(){close();if(done)done();note('Đã tạo tài khoản trưởng chi '+name+'.');})
+    .catch(function(er){if(made)made.delete().catch(function(){});try{sec.delete();}catch(e){}b1.disabled=false;msg.textContent=msgOf(er);});
+  };
+  c.appendChild(b1);c.appendChild(b2);
+}
 function openAccounts(){
   var o=overlay(100002),c=card(o,700),people={},delId=null;
   try{people=JSON.parse(MEM[K1]||'{}').people||{};}catch(e){}
   c.appendChild(el('div','font-weight:700;font-size:16px;margin-bottom:6px','Quản lý tài khoản'));
   c.appendChild(el('div','font-size:13px;color:#6B5530;margin-bottom:8px','Người mới tạo tài khoản được xem ngay. Bấm Duyệt để cho họ quyền sửa hồ sơ của mình và người nhà.'));
   var body=el('div','','Đang tải...');c.appendChild(body);
+  var cb=btn('+ Tạo tài khoản trưởng chi',false);cb.style.marginTop='12px';cb.style.marginRight='8px';cb.onclick=function(){openChiCreate(load);};c.appendChild(cb);
   var cl=btn('Đóng',false);cl.style.marginTop='12px';cl.onclick=function(){if(o.parentNode)o.parentNode.removeChild(o);refreshPending();};c.appendChild(cl);
   function load(){db.collection('users').get().then(function(s){var rows=[];s.forEach(function(d){var v=d.data()||{};v._id=d.id;rows.push(v);});draw(rows);}).catch(function(er){body.textContent=msgOf(er);});}
   function setRole(id,role){db.collection('users').doc(id).update({role:role}).then(load).catch(function(er){note(msgOf(er));});}
@@ -1407,7 +1548,7 @@ function openAccounts(){
     rows.forEach(function(v){
       var row=el('div','display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid #E5D6AC'),info=el('div','flex:1 1 240px;font-size:13px'),per=people[v.personId];
       var l1=el('div','font-weight:600');l1.textContent=(v.name||v.username||v._id)+'  ('+(v.username||'')+')';
-      var l2=el('div','color:#6B5530');l2.textContent='Trong cây: '+(per?per.name:(v.role==='admin'?'(quản trị)':'không rõ'))+' · '+roleVN(v.role);
+      var l2=el('div','color:#6B5530');l2.textContent='Trong cây: '+(per?per.name:(v.role==='admin'?'(quản trị)':v.role==='chi'?'(trưởng chi)':'không rõ'))+' · '+roleVN(v.role,v);
       info.appendChild(l1);info.appendChild(l2);row.appendChild(info);
       if(v.role==='viewer'){var a=btn('Duyệt',true);a.onclick=function(){setRole(v._id,'member');};row.appendChild(a);}
       if(v.role==='member'){var a2=btn('Thu hồi quyền sửa',false);a2.onclick=function(){setRole(v._id,'viewer');};row.appendChild(a2);}
@@ -1421,7 +1562,7 @@ function openAccounts(){
 
 function tsOf(id){return Number(String(id).slice(1,14))||0;}
 function assemble(x){
-  ROLE=String(x.prof.role||'');ADMIN=(ROLE==='admin');ME=String(x.prof.personId||'');
+  ROLE=String(x.prof.role||'');ADMIN=(ROLE==='admin');ISCHI=(ROLE==='chi');MYCHI=String(x.prof.chi||'');window.__GP_CHI=MYCHI;ME=String(x.prof.personId||'');
   var people={},hist=[],evs=[],intro='',n=0;
   x.people.forEach(function(d){var v=d.data();synced.people[d.id]=canon(v);SYNCRAW[d.id]=plainCopy(v);if(v.pending===true&&v.addedBy&&v.addedBy===String(x.prof.personId||''))MYADD[d.id]=1;if(v.editors){EDS[d.id]=v.editors;delete v.editors;}people[d.id]=v;n++;});
   Object.keys(people).forEach(function(a){(people[a].spouses||[]).forEach(function(b){var q=people[b];if(q){q.spouses=q.spouses||[];if(q.spouses.indexOf(a)<0)q.spouses.push(a);}});});
@@ -1433,7 +1574,7 @@ function assemble(x){
   synced.intro=intro;
   if(x.reg){x.reg.forEach(function(d){synced.registry[d.id]=(d.data()||{}).pid;});}
   MEM[K1]=n?JSON.stringify({people:people,history:hist}):null;
-  MEM[K2]=JSON.stringify({intro:intro,events:evs,role:ADMIN?'admin':ROLE==='member'?'m':'v',logged:true,name:String(x.prof.name||x.prof.username||'')});
+  MEM[K2]=JSON.stringify({intro:intro,events:evs,role:ADMIN?'admin':ROLE==='member'?'m':ISCHI?'c':'v',logged:true,name:String(x.prof.name||x.prof.username||'')});
   var gi=Storage.prototype.getItem,si=Storage.prototype.setItem;
   Storage.prototype.getItem=function(k){if(k===K1||k===K2)return Object.prototype.hasOwnProperty.call(MEM,k)?MEM[k]:null;return gi.apply(this,arguments);};
   Storage.prototype.setItem=function(k,v){if(k===K1){MEM[k]=v;queue('main');return;}if(k===K2){MEM[k]=v;queue('extra');return;}return si.apply(this,arguments);};
@@ -1441,7 +1582,8 @@ function assemble(x){
   try{window.__startMain();window.__startExtra();}catch(e){fatal('Lỗi khởi động: '+(e&&e.message));return;}
   var st=el('style',null,'#resetDemo{display:none!important}');document.head.appendChild(st);
   var bn=document.querySelector('.banner');
-  if(bn){bn.innerHTML='<b>Đã đăng nhập.</b> Dữ liệu lưu trên máy chủ chung. '+(ADMIN?'Bạn có quyền quản trị.':ROLE==='member'?'Tài khoản đã được duyệt: bạn sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà, và thêm con của mình.':'Bạn đang ở quyền chỉ xem. Khi trưởng tộc duyệt, bạn sẽ được sửa hồ sơ của mình và người nhà.')+' <span id="gpSync" style="margin-left:8px"></span>';
+  if(bn){bn.innerHTML='<b>Đã đăng nhập.</b> Dữ liệu lưu trên máy chủ chung. '+(ADMIN?'Bạn có quyền quản trị.':ISCHI?'Bạn là trưởng chi "'+MYCHI+'": bạn thêm, sửa, xóa được người thuộc nhánh này.':ROLE==='member'?'Tài khoản đã được duyệt: bạn sửa được hồ sơ của mình, vợ hoặc chồng, cha mẹ và ông bà, và thêm con của mình.':'Bạn đang ở quyền chỉ xem. Khi trưởng tộc duyệt, bạn sẽ được sửa hồ sơ của mình và người nhà.')+' <span id="gpSync" style="margin-left:8px"></span>';
+    var pwb=btn('Đổi '+((ROLE==='member'||ROLE==='viewer')?'mã PIN':'mật khẩu'),false);pwb.style.padding='2px 8px';pwb.style.fontSize='12px';pwb.onclick=openChangePw;bn.appendChild(pwb);
     if(ADMIN){var ib=btn('Nhập bản sao lưu cũ',false);ib.style.padding='2px 8px';ib.style.fontSize='12px';ib.onclick=openImport;bn.appendChild(ib);
       pendingBtn=btn('Tài khoản',false);pendingBtn.style.padding='2px 8px';pendingBtn.style.fontSize='12px';pendingBtn.onclick=openAccounts;bn.appendChild(pendingBtn);
       confirmBtn=btn('Chờ xác nhận',false);confirmBtn.style.padding='2px 8px';confirmBtn.style.fontSize='12px';confirmBtn.onclick=openConfirm;bn.appendChild(confirmBtn);refreshConfirm();
