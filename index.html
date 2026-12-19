@@ -69,7 +69,7 @@ select{padding-right:6px}
 .chip[aria-pressed=true]{border-color:var(--cc);box-shadow:inset 0 0 0 1px var(--cc)}
 .main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
 .viewport{position:relative;overflow:auto;background:
-  radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 1.2px) 0 0/22px 22px;min-height:0;touch-action:pan-x pan-y}
+  radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 1.2px) 0 0/22px 22px;min-height:0;touch-action:none}
 .scaler{position:relative}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0}
 .stage svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
@@ -1036,15 +1036,25 @@ $('oH').onclick=function(){S.orient='h';$('oH').setAttribute('aria-pressed',true
 $('zIn').onclick=function(){setZoom(S.zoom*1.2);};
 $('zOut').onclick=function(){setZoom(S.zoom/1.2);};
 $('zFit').onclick=function(){fit(true);};
-/* chụm hai ngón tay để phóng to / thu nhỏ trên điện thoại */
-(function(){var vp=$('vp'),p0=null;
-  function dist(t){var a=t[0],b=t[1];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);}
-  vp.addEventListener('touchstart',function(e){if(e.touches.length===2){p0={d:dist(e.touches),z:S.zoom};e.preventDefault();}else p0=null;},{passive:false});
-  vp.addEventListener('touchmove',function(e){if(!p0||e.touches.length!==2)return;e.preventDefault();
-    var r=vp.getBoundingClientRect(),cx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,cy=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;
-    setZoom(p0.z*dist(e.touches)/p0.d,cx,cy);},{passive:false});
-  function end(e){if(!e.touches||e.touches.length<2)p0=null;}
-  vp.addEventListener('touchend',end);vp.addEventListener('touchcancel',end);
+/* cảm ứng: một ngón kéo cây, hai ngón chụm để phóng to / thu nhỏ (dùng Pointer Events, chạy trên iPhone và Android) */
+(function(){var vp=$('vp'),ptr={},pinch=null,pan=null,moved=false;
+  function pts(){return Object.keys(ptr).map(function(k){return ptr[k];});}
+  vp.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch')return;
+    ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts();
+    if(a.length===1){pan={x:e.clientX,y:e.clientY,sl:vp.scrollLeft,st:vp.scrollTop};moved=false;}
+    else if(a.length===2){pan=null;moved=true;pinch={d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1,z:S.zoom};}
+  });
+  vp.addEventListener('pointermove',function(e){if(e.pointerType!=='touch'||!ptr[e.pointerId])return;
+    ptr[e.pointerId]={x:e.clientX,y:e.clientY};var a=pts();
+    if(a.length>=2&&pinch){var r=vp.getBoundingClientRect(),d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;
+      setZoom(pinch.z*d/pinch.d,(a[0].x+a[1].x)/2-r.left,(a[0].y+a[1].y)/2-r.top);e.preventDefault();}
+    else if(a.length===1&&pan){var dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!moved&&Math.hypot(dx,dy)>8)moved=true;
+      if(moved){vp.scrollLeft=pan.sl-dx;vp.scrollTop=pan.st-dy;}}
+  });
+  function up(e){if(e.pointerType!=='touch')return;delete ptr[e.pointerId];var a=pts();
+    if(a.length<2)pinch=null;if(a.length===1)pan={x:a[0].x,y:a[0].y,sl:vp.scrollLeft,st:vp.scrollTop};if(!a.length)pan=null;}
+  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+  vp.addEventListener('click',function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false;}},true);
 })();
 $('vp').addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();var r=this.getBoundingClientRect();setZoom(S.zoom*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top);}},{passive:false});
 $('q').addEventListener('input',function(){
