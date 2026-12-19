@@ -1,5 +1,5 @@
 <!doctype html>
-<html><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<html data-theme="light" data-viewer-font="system" style="color-scheme: light;"><head><!-- frame-runtime --><!-- /frame-runtime --><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Gia phả dòng họ</title>
 <meta name="claude:search" content="Bản thử ứng dụng gia phả dòng họ bằng tiếng Việt: xem cây gia phả dọc hoặc ngang, phóng to thu nhỏ, bấm vào từng người để xem hồ sơ, đời thứ mấy, thứ bậc anh em, chi nhánh. Có tìm kiếm, phân quyền theo chi, lịch sử chỉnh sửa và hoàn tác. Dữ liệu mẫu, giống phần mềm family tree.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -863,10 +863,42 @@ function doSearch(){
   X.events.forEach(function(e){if(plain(e.title+' '+e.desc+' '+e.date).indexOf(q)>=0)out.push('<button type="button" data-ev="1"><b>'+esc(e.title)+'</b> <small>· Sự kiện · '+esc(e.date||'chưa rõ ngày')+'</small></button>');});
   box.innerHTML=out.length?out.slice(0,30).join(''):'<div style="color:var(--muted);padding:6px 2px">Không tìm thấy kết quả nào.</div>';
 }
+function icsEsc(t){return String(t).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');}
+function icsFold(line){
+  var enc=window.TextEncoder?new TextEncoder():null;if(!enc)return line;
+  var out='',cur='',bytes=0,i,ch,n,lim=73,chars=Array.from(line);
+  for(i=0;i<chars.length;i++){ch=chars[i];n=enc.encode(ch).length;if(bytes+n>lim){out+=cur+'\r\n ';cur='';bytes=1;lim=72;}cur+=ch;bytes+=n;}
+  return out+cur;
+}
+function icsDay(dt){return dt.getFullYear()+p2(dt.getMonth()+1)+p2(dt.getDate());}
+function buildIcs(years){
+  var g=gioData(),from=today(),y0=from.getFullYear(),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gia pha Nguyen The//VI','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Giỗ họ Nguyễn Thế','X-WR-TIMEZONE:Asia/Ho_Chi_Minh'],n=0,now=new Date(),stamp=now.getUTCFullYear()+p2(now.getUTCMonth()+1)+p2(now.getUTCDate())+'T'+p2(now.getUTCHours())+p2(now.getUTCMinutes())+p2(now.getUTCSeconds())+'Z';
+  g.list.forEach(function(x){
+    for(var y=y0;y<y0+years;y++){
+      var dt=lunarToDate(x.d,x.m,y)||(x.d===30?lunarToDate(29,x.m,y):null);
+      if(!dt||dt<from)continue;
+      var nx=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1);
+      L.push('BEGIN:VEVENT','UID:gio-'+x.id+'-'+y+'@giapha.nguyenthe','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+icsDay(dt),'DTEND;VALUE=DATE:'+icsDay(nx),
+        'SUMMARY:'+icsEsc('Giỗ '+x.p.name),'DESCRIPTION:'+icsEsc('Ngày giỗ '+p2(x.d)+'/'+p2(x.m)+' âm lịch. Đời '+GP.genOf(x.id,{},{})+'.'),'TRANSP:TRANSPARENT',
+        'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Ngày mai giỗ '+x.p.name),'TRIGGER:-PT15H','END:VALARM',
+        'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('7 ngày nữa giỗ '+x.p.name),'TRIGGER:-P6DT15H','END:VALARM','END:VEVENT');n++;
+    }
+  });
+  L.push('END:VCALENDAR');
+  return {text:L.map(icsFold).join('\r\n')+'\r\n',count:n};
+}
+function exportIcs(){
+  var r=buildIcs(10);
+  if(!r.count){GP.toast('Chưa có ngày giỗ nào để xuất');return;}
+  var blob=new Blob([r.text],{type:'text/calendar;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='Lich-gio-ho-Nguyen-The.ics';document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(a.href);},4000);
+  GP.toast('Đã tạo '+r.count+' lời nhắc giỗ cho 10 năm tới');
+}
 function renderGio(){
   var g=gioData(),soon=g.list.filter(function(x){return x.next&&daysTo(x.next)<=60;});
   function row(x){var dn=x.next?daysTo(x.next):null;return '<div class="hp-row"><div class="hp-date"><b>'+p2(x.d)+'/'+p2(x.m)+'</b><small>âm lịch</small></div><div class="grow"><button type="button" class="linkbtn nm" data-person="'+esc(x.id)+'">'+esc(x.p.name)+'</button><div class="meta">'+(x.next?'Dương lịch: '+fmtD(x.next):'Chưa quy đổi được sang dương lịch')+' · Đời '+GP.genOf(x.id,{},{})+'</div></div>'+(dn===null?'':'<span class="soon">'+(dn===0?'Hôm nay':'Còn '+dn+' ngày')+'</span>')+'</div>';}
-  pages.innerHTML=nav('gio')+'<div class="hp-page gutter"><h1>Lịch giỗ</h1><p class="note" style="margin:0 0 16px">Lấy từ ô Ngày giỗ (hoặc Ngày mất âm lịch) trong hồ sơ, ghi dạng 15/03 hoặc ngày 15 tháng 3. Chưa tính tháng nhuận.</p>'+
+  pages.innerHTML=nav('gio')+'<div class="hp-page gutter"><h1>Lịch giỗ</h1><p class="note" style="margin:0 0 16px">Lấy từ ô Ngày giỗ (hoặc Ngày mất âm lịch) trong hồ sơ, ghi dạng 15/03 hoặc ngày 15 tháng 3. Chưa tính tháng nhuận.</p><p style="margin:0 0 16px"><button type="button" class="btn primary" data-a="gioIcs">Tải file nhắc giỗ (.ics) cho điện thoại</button></p>'+
    '<h2 style="font-family:var(--f-name);font-size:18px;margin:0 0 8px">Sắp tới (60 ngày)</h2>'+(soon.length?soon.map(row).join(''):'<p class="note">Không có ngày giỗ nào trong 60 ngày tới.</p>')+
    '<h2 style="font-family:var(--f-name);font-size:18px;margin:22px 0 8px">Tất cả ('+g.list.length+')</h2>'+(g.list.length?g.list.map(row).join(''):'<p class="note">Chưa có ai được ghi ngày giỗ. Mở hồ sơ người đã mất, bỏ tích "Tại thế" rồi nhập ngày giỗ.</p>')+
    (g.miss.length?'<h2 style="font-family:var(--f-name);font-size:18px;margin:22px 0 8px">Đã mất nhưng chưa có ngày giỗ ('+g.miss.length+')</h2>'+g.miss.map(function(x){return '<div class="hp-row"><div class="grow"><button type="button" class="linkbtn nm" data-person="'+esc(x.id)+'">'+esc(x.p.name)+'</button></div></div>';}).join(''):'')+
@@ -913,6 +945,7 @@ document.addEventListener('click',function(e){
   if(a==='login'){loginModal();return;}
   if(a==='closeOv'){closeOv();return;}
   if(a==='logout'){setRole('v',false);return;}
+  if(a==='gioIcs'){exportIcs();return;}
   if(a==='introEdit'){editIntro=true;render();return;}
   if(a==='introCancel'){editIntro=false;render();return;}
   if(a==='introSave'){X.intro=$('introTxt').value.trim();xsave();editIntro=false;render();return;}
