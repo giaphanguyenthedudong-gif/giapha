@@ -1253,7 +1253,7 @@ var css='.hp{min-height:100%;background:var(--bg);color:var(--ink);font-family:v
 '.hp-fgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media(max-width:760px){.hp-fgrid{grid-template-columns:1fr}}'+
 '.hp-fh{font-family:var(--f-name);font-size:16px;margin:6px 0}'+
 '.hp-ft{width:100%;border-collapse:collapse;background:var(--surface);font-size:14px}'+
-'.hp-ft th,.hp-ft td{border:1px solid var(--line);padding:5px 8px;text-align:left;height:30px}'+
+'.hp-ft{table-layout:fixed}.hp-ft th,.hp-ft td{border:1px solid var(--line);padding:6px 8px;text-align:left;height:36px;line-height:20px;vertical-align:middle;box-sizing:border-box;overflow-wrap:anywhere}'+
 '.hp-ft th{background:#EFE3C6;font-weight:600}.hp-ft .m{text-align:right;width:38%}'+
 '.hp-ft tfoot td{font-weight:700;background:#F7EBC9}'+
 '.hp-ft input{width:100%!important;min-height:0!important;height:26px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;font:inherit!important;font-size:14px!important;padding:0 2px!important;margin:0!important;outline:none}.hp-ft input:focus{background:#FFF6D8!important}'+
@@ -1451,7 +1451,7 @@ function canSeeFund(){return !window.__GP_GUEST&&effRole()!=='v';}
 function fmtMoney(n){n=Math.round(+n||0);return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
 function parseMoney(v){var d=String(v==null?'':v).replace(/\D/g,'');return d?parseInt(d,10):0;}
 function fundTotal(rows){return (rows||[]).reduce(function(t,r){return t+(+r.a||0);},0);}
-function padRows(rows){var o=(rows||[]).map(function(r){return {n:r.n||'',a:r.a||0};});while(o.length<10)o.push({n:'',a:0});return o;}
+function padRows(rows,n){var o=(rows||[]).map(function(r){return {n:r.n||'',a:r.a||0};});n=Math.max(10,n||0);while(o.length<n)o.push({n:'',a:0});return o;}
 function syncFund(){
   if(!fundForm||!$('fundTitle'))return;
   fundForm.title=$('fundTitle').value;
@@ -1466,7 +1466,7 @@ function fundTable(k,rows,editing){
   var nameLbl=k==='thu'?'Người đóng góp':'Nội dung chi',tot=fundTotal(rows),h='<table class="hp-ft"><thead><tr><th>'+nameLbl+'</th><th class="m">Số tiền (VND)</th></tr></thead><tbody>';
   rows.forEach(function(r,i){
     if(editing)h+='<tr><td><input type="text" data-fr="'+k+'" data-f="n" data-i="'+i+'" value="'+esc(r.n)+'" aria-label="'+nameLbl+' '+(i+1)+'"></td><td class="m"><input type="text" inputmode="numeric" data-fr="'+k+'" data-f="a" data-i="'+i+'" value="'+(r.a?fmtMoney(r.a):'')+'" aria-label="Số tiền '+(i+1)+'"></td></tr>';
-    else h+='<tr><td>'+esc(r.n)+'</td><td class="m">'+(r.a?fmtMoney(r.a):'')+'</td></tr>';
+    else h+='<tr><td>'+(r.n?esc(r.n):'&nbsp;')+'</td><td class="m">'+(r.a?fmtMoney(r.a):'&nbsp;')+'</td></tr>';
   });
   h+='</tbody><tfoot><tr><td>'+(k==='thu'?'Tổng thu':'Tổng chi')+'</td><td class="m" id="fundTot_'+k+'">'+fmtMoney(tot)+'</td></tr></tfoot></table>';
   if(editing)h+='<button type="button" class="btn sm" data-a="fundAddRow" data-k="'+k+'" style="margin-top:6px">+ Thêm hàng</button>';
@@ -1502,7 +1502,7 @@ function renderFund(){
     if(f){title=f.title||'Khoản mục';var bal=fundTotal(f.thu)-fundTotal(f.chi),ce=canEditFund(f);
       h+='<p><button type="button" class="btn sm" data-a="fundBack">← Danh sách</button></p>'+
         '<p class="note" style="margin:0 0 8px">Người tạo: <b>'+esc(f.by||'—')+'</b> · Tạo lúc '+fmtTime(f.d)+(f.locked?' · <b style="color:#7a1f1f">Đã khóa</b> (chỉ Trưởng tộc được sửa)':'')+'</p>'+
-        '<div class="hp-fgrid"><div><h3 class="hp-fh">Bảng thu</h3>'+fundTable('thu',padRows(f.thu),false)+'</div><div><h3 class="hp-fh">Bảng chi</h3>'+fundTable('chi',padRows(f.chi),false)+'</div></div>'+
+        '<div class="hp-fgrid"><div><h3 class="hp-fh">Bảng thu</h3>'+fundTable('thu',padRows(f.thu,Math.max((f.thu||[]).length,(f.chi||[]).length)),false)+'</div><div><h3 class="hp-fh">Bảng chi</h3>'+fundTable('chi',padRows(f.chi,Math.max((f.thu||[]).length,(f.chi||[]).length)),false)+'</div></div>'+
         '<p class="hp-fbal">Còn lại (thu − chi): <b>'+(bal<0?'−':'')+fmtMoney(Math.abs(bal))+' VND</b></p>'+
         '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
         (ce?'<button type="button" class="btn" data-a="fundEdit" data-id="'+esc(f.id)+'">Sửa</button>':'')+
